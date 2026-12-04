@@ -1,0 +1,69 @@
+package dev.eggio.titan.client;
+
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.text.Text;
+
+/** Compact in-world VR wrist menu. Vivecraft maps controller pointing to Screen widgets. */
+public final class TitanMenuScreen extends Screen {
+    private static final String[] ABILITIES = {"shockwave", "pull", "burst", "slam"};
+    private double scale = 3.0;
+
+    public TitanMenuScreen() {
+        super(Text.literal("Titan control"));
+    }
+
+    @Override
+    protected void init() {
+        int center = this.width / 2;
+        int top = Math.max(24, this.height / 2 - 92);
+        addDrawableChild(ButtonWidget.builder(Text.literal("Размер −"), b -> changeScale(-0.25))
+                .dimensions(center - 105, top, 100, 20).build());
+        addDrawableChild(ButtonWidget.builder(Text.literal("Размер +"), b -> changeScale(0.25))
+                .dimensions(center + 5, top, 100, 20).build());
+
+        String[] labels = {"Ударная волна", "Притяжение", "Разрушительный импульс", "Удар сверху"};
+        for (int i = 0; i < ABILITIES.length; i++) {
+            final String ability = ABILITIES[i];
+            addDrawableChild(ButtonWidget.builder(Text.literal(labels[i]), b -> chooseAbility(ability))
+                    .dimensions(center - 105, top + 28 + i * 24, 210, 20).build());
+        }
+        addDrawableChild(ButtonWidget.builder(Text.literal("Закрыть"), b -> close())
+                .dimensions(center - 45, top + 130, 90, 20).build());
+    }
+
+    private void changeScale(double amount) {
+        scale = Math.max(0.5, Math.min(8.0, scale + amount));
+        sendCommand("titan scale " + scale);
+    }
+
+    private void chooseAbility(String ability) {
+        sendCommand("titan ability " + ability);
+    }
+
+    private void sendCommand(String command) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client.player != null && client.getNetworkHandler() != null) {
+            client.getNetworkHandler().sendChatCommand(command);
+        }
+    }
+
+    @Override
+    public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+        renderBackground(context, mouseX, mouseY, delta);
+        int center = this.width / 2;
+        int top = Math.max(24, this.height / 2 - 116);
+        context.drawCenteredTextWithShadow(textRenderer, "TITAN • VR CONTROL", center, top, 0xFFFFFF);
+        context.drawCenteredTextWithShadow(textRenderer,
+                "Коснись левой ладони правой рукой и удерживай триггер",
+                center, top + 13, 0xB8C8FF);
+        super.render(context, mouseX, mouseY, delta);
+    }
+
+    @Override
+    public boolean shouldPause() {
+        return false;
+    }
+}
