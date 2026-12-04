@@ -12,7 +12,7 @@ import java.util.Properties;
 public final class TitanClientSettings {
     private static float avatarScale = 3.0F;
     private static String activeAbility = "cleave";
-    private static String gameMode = "sukuna";
+    private static String gameMode = "normal";
     private static boolean hintsEnabled = true;
     private static boolean tutorialCompleted;
     private static boolean playerHighlights;
@@ -29,7 +29,7 @@ public final class TitanClientSettings {
                 p.load(in);
                 avatarScale = clamp(Float.parseFloat(p.getProperty("avatarScale", "3.0")));
                 setActiveAbility(p.getProperty("activeAbility", "cleave"));
-                setGameMode(p.getProperty("gameMode", "sukuna"));
+                setGameMode(p.getProperty("gameMode", "normal"));
                 hintsEnabled = Boolean.parseBoolean(p.getProperty("hintsEnabled", "true"));
                 tutorialCompleted = Boolean.parseBoolean(p.getProperty("tutorialCompleted", "false"));
                 playerHighlights = Boolean.parseBoolean(p.getProperty("playerHighlights", "false"));
@@ -77,7 +77,7 @@ public final class TitanClientSettings {
 
     public static String getActiveAbility() { return activeAbility; }
     public static String getGameMode() { return gameMode; }
-    public static void setGameMode(String value) { if (java.util.Set.of("classic", "sukuna").contains(value)) { gameMode = value; save(); } }
+    public static void setGameMode(String value) { if (java.util.Set.of("normal", "classic", "sukuna").contains(value)) { gameMode = value; save(); } }
     public static void setActiveAbility(String value) {
         if (java.util.Set.of("shockwave", "pull", "burst", "slam", "repulse", "drill", "quake", "crush", "cleave", "dismantle", "spiderweb", "world_cut", "sniper", "hammer").contains(value)) {
             activeAbility = value;
