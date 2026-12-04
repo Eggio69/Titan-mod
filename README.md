@@ -14,7 +14,7 @@ Admin-only giant VR avatars for Minecraft **1.21.11 Fabric**, integrated with **
 
 ## Important status note
 
-This is still an early development build. The giant head and two-hand **visual renderer has not been implemented yet**, and the current source has not passed a successful CI build or in-game test. The scale settings are stored and command-editable but are not yet connected to a renderer.
+This is still an early development build. The current source passed GitHub Actions build run #29 (Gradle build step succeeded), but it has not yet been tested in a live Minecraft server. The giant head and two-hand **visual renderer has not been implemented yet**. Scale settings are stored and command-editable but are not yet connected to a renderer.
 
 ## Documents
 
@@ -36,7 +36,7 @@ Run:
 gradle build --stacktrace
 ```
 
-The CI workflow runs the same build on pushes and pull requests.
+The CI workflow runs the same build on pushes and pull requests. Successful runs upload the JAR as the `titan-mod-1.21.11-fabric` artifact for 14 days.
 
 ## Architecture
 
