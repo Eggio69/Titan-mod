@@ -63,6 +63,21 @@ public final class TitanCommands {
                                             Text.literal("Titan hand scale: " + config.handScale), true);
                                     return 1;
                                 })))
+                        .then(literal("ability").then(argument("name", com.mojang.brigadier.arguments.StringArgumentType.word())
+                                .suggests((context, builder) -> com.mojang.brigadier.suggestion.SuggestionProvider.suggest(
+                                        java.util.List.of("shockwave", "pull", "burst", "slam"), builder))
+                                .executes(context -> {
+                                    String ability = com.mojang.brigadier.arguments.StringArgumentType.getString(context, "name");
+                                    if (!java.util.Set.of("shockwave", "pull", "burst", "slam").contains(ability)) {
+                                        context.getSource().sendError(Text.literal("Abilities: shockwave, pull, burst, slam"));
+                                        return 0;
+                                    }
+                                    TitanConfig config = TitanConfig.get();
+                                    config.activeAbility = ability;
+                                    TitanConfig.save();
+                                    context.getSource().sendFeedback(() -> Text.literal("Titan ability: " + ability), true);
+                                    return 1;
+                                })))
                         .then(literal("radius").then(argument("value", IntegerArgumentType.integer(0, 8))
                                 .executes(context -> {
                                     TitanConfig config = TitanConfig.get();
