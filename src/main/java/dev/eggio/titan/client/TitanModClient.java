@@ -6,6 +6,7 @@ import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.GameMenuScreen;
 import net.minecraft.client.gui.widget.ButtonWidget;
+import dev.eggio.titan.mixin.client.ScreenAccessor;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.entity.player.PlayerEntity;
@@ -42,7 +43,7 @@ public final class TitanModClient implements ClientModInitializer {
         // Reliable non-gesture entry point: add a normal clickable button to the pause menu.
         ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
             if (screen instanceof GameMenuScreen) {
-                screen.addDrawableChild(ButtonWidget.builder(Text.literal("Titan Menu"), button ->
+                ((ScreenAccessor) screen).titan$addDrawableChild(ButtonWidget.builder(Text.literal("Titan Menu"), button ->
                                 client.setScreen(new TitanMenuScreen()))
                         .dimensions(Math.max(4, scaledWidth - 112), 8, 108, 20)
                         .build());
