@@ -89,9 +89,7 @@ public final class TitanCommands {
                                         context.getSource().sendError(Text.literal("Abilities: shockwave, pull, burst, slam, repulse, drill, quake, crush, cleave, dismantle, spiderweb, world_cut"));
                                         return 0;
                                     }
-                                    TitanConfig config = TitanConfig.get();
-                                    config.activeAbility = ability;
-                                    TitanConfig.save();
+                                    dev.eggio.titan.impact.HandImpactEngine.setAbility(context.getSource().getPlayerOrThrow(), ability);
                                     context.getSource().sendFeedback(() -> Text.literal("Titan ability: " + ability), true);
                                     return 1;
                                 })))
