@@ -65,11 +65,11 @@ public final class TitanCommands {
                                 })))
                         .then(literal("ability").then(argument("name", com.mojang.brigadier.arguments.StringArgumentType.word())
                                 .suggests((context, builder) -> net.minecraft.command.CommandSource.suggestMatching(
-                                        java.util.List.of("shockwave", "pull", "burst", "slam", "repulse", "drill", "quake", "crush"), builder))
+                                        java.util.List.of("shockwave", "pull", "burst", "slam", "repulse", "drill", "quake", "crush", "cleave", "dismantle", "spiderweb", "world_cut"), builder))
                                 .executes(context -> {
                                     String ability = com.mojang.brigadier.arguments.StringArgumentType.getString(context, "name");
-                                    if (!java.util.Set.of("shockwave", "pull", "burst", "slam", "repulse", "drill", "quake", "crush").contains(ability)) {
-                                        context.getSource().sendError(Text.literal("Abilities: shockwave, pull, burst, slam, repulse, drill, quake, crush"));
+                                    if (!java.util.Set.of("shockwave", "pull", "burst", "slam", "repulse", "drill", "quake", "crush", "cleave", "dismantle", "spiderweb", "world_cut").contains(ability)) {
+                                        context.getSource().sendError(Text.literal("Abilities: shockwave, pull, burst, slam, repulse, drill, quake, crush, cleave, dismantle, spiderweb, world_cut"));
                                         return 0;
                                     }
                                     TitanConfig config = TitanConfig.get();
