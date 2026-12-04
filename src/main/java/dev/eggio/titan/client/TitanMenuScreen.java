@@ -14,14 +14,12 @@ public final class TitanMenuScreen extends Screen {
     };
     private double scale = TitanClientSettings.getHeadScale();
 
-    public TitanMenuScreen() {
-        super(Text.literal("Titan control"));
-    }
+    public TitanMenuScreen() { super(Text.literal("Titan control")); }
 
     @Override
     protected void init() {
-        int center = this.width / 2;
-        int top = Math.max(24, this.height / 2 - 92);
+        int center = width / 2;
+        int top = Math.max(18, height / 2 - 104);
         addDrawableChild(ButtonWidget.builder(Text.literal("Размер −"), b -> changeScale(-0.25))
                 .dimensions(center - 105, top, 100, 20).build());
         addDrawableChild(ButtonWidget.builder(Text.literal("Размер +"), b -> changeScale(0.25))
@@ -31,10 +29,19 @@ public final class TitanMenuScreen extends Screen {
             final int index = i;
             final String ability = ABILITIES[i];
             addDrawableChild(ButtonWidget.builder(abilityLabel(index), b -> chooseAbility(ability))
-                    .dimensions(center - 105, top + 28 + i * 24, 210, 20).build());
+                    .dimensions(center - 105, top + 27 + i * 23, 210, 20).build());
         }
+        addDrawableChild(ButtonWidget.builder(Text.literal("Подсказки"), b -> {
+            if (client != null) client.setScreen(new TitanTutorialScreen());
+        }).dimensions(center - 105, top + 122, 100, 20).build());
+        addDrawableChild(ButtonWidget.builder(Text.literal(
+                        TitanClientSettings.areHintsEnabled() ? "Скрыть подсказки" : "Включить подсказки"),
+                b -> {
+                    TitanClientSettings.setHintsEnabled(!TitanClientSettings.areHintsEnabled());
+                    clearAndInit();
+                }).dimensions(center + 5, top + 122, 100, 20).build());
         addDrawableChild(ButtonWidget.builder(Text.literal("Закрыть"), b -> close())
-                .dimensions(center - 45, top + 130, 90, 20).build());
+                .dimensions(center - 45, top + 148, 90, 20).build());
     }
 
     private Text abilityLabel(int index) {
@@ -55,26 +62,23 @@ public final class TitanMenuScreen extends Screen {
     }
 
     private void sendCommand(String command) {
-        MinecraftClient client = MinecraftClient.getInstance();
-        if (client.player != null && client.getNetworkHandler() != null) {
-            client.getNetworkHandler().sendChatCommand(command);
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc.player != null && mc.getNetworkHandler() != null) {
+            mc.getNetworkHandler().sendChatCommand(command);
         }
     }
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         renderBackground(context, mouseX, mouseY, delta);
-        int center = this.width / 2;
-        int top = Math.max(24, this.height / 2 - 116);
+        int center = width / 2;
+        int top = Math.max(10, height / 2 - 128);
         context.drawCenteredTextWithShadow(textRenderer, "TITAN • VR CONTROL", center, top, 0xFFFFFF);
         context.drawCenteredTextWithShadow(textRenderer,
-                "Выбери способность ниже • ▶ — выбрана сейчас",
-                center, top + 13, 0xB8C8FF);
+                "Выбери способность ниже • ▶ — выбрана сейчас", center, top + 13, 0xB8C8FF);
         super.render(context, mouseX, mouseY, delta);
     }
 
     @Override
-    public boolean shouldPause() {
-        return false;
-    }
+    public boolean shouldPause() { return false; }
 }
