@@ -8,10 +8,11 @@ import net.minecraft.text.Text;
 
 /** Compact VR control screen with selectable abilities and avatar size controls. */
 public final class TitanMenuScreen extends Screen {
-    private static final String[] ABILITIES = {"shockwave", "pull", "burst", "slam", "repulse", "drill", "quake", "crush"};
+    private static final String[] ABILITIES = {"cleave", "dismantle", "spiderweb", "world_cut", "shockwave", "pull", "burst", "slam", "repulse", "drill", "quake", "crush"};
     private static final String[] LABELS = {
             "Ударная волна", "Притяжение", "Разрушительный импульс", "Удар сверху",
-            "Отталкивание", "Бур", "Землетрясение", "Сокрушение"
+            "Отталкивание", "Бур", "Землетрясение", "Сокрушение",
+            "Клив — взмах вниз", "Разделение — взмах вбок", "Паучья сеть — резкий взмах", "Разрез мира — выпад вперёд"
     };
     private double scale = TitanClientSettings.getHeadScale();
 
@@ -30,19 +31,19 @@ public final class TitanMenuScreen extends Screen {
             final int index = i;
             final String ability = ABILITIES[i];
             addDrawableChild(ButtonWidget.builder(abilityLabel(index), b -> chooseAbility(ability))
-                    .dimensions(center - 105, top + 27 + i * 21, 210, 19).build());
+                    .dimensions(center - 215 + (i % 2) * 220, top + 27 + (i / 2) * 22, 210, 20).build());
         }
         addDrawableChild(ButtonWidget.builder(Text.literal("Подсказки"), b -> {
             if (client != null) client.setScreen(new TitanTutorialScreen());
-        }).dimensions(center - 105, top + 198, 100, 20).build());
+        }).dimensions(center - 105, top + 163, 100, 20).build());
         addDrawableChild(ButtonWidget.builder(Text.literal(
                         TitanClientSettings.areHintsEnabled() ? "Скрыть подсказки" : "Включить подсказки"),
                 b -> {
                     TitanClientSettings.setHintsEnabled(!TitanClientSettings.areHintsEnabled());
                     clearAndInit();
-                }).dimensions(center + 5, top + 198, 100, 20).build());
+                }).dimensions(center + 5, top + 163, 100, 20).build());
         addDrawableChild(ButtonWidget.builder(Text.literal("Закрыть"), b -> close())
-                .dimensions(center - 45, top + 224, 90, 20).build());
+                .dimensions(center - 45, top + 188, 90, 20).build());
     }
 
     private Text abilityLabel(int index) {
@@ -76,7 +77,7 @@ public final class TitanMenuScreen extends Screen {
         int top = Math.max(10, height / 2 - 150);
         context.drawCenteredTextWithShadow(textRenderer, "TITAN • VR CONTROL", center, top, 0xFFFFFF);
         context.drawCenteredTextWithShadow(textRenderer,
-                "Выбери способность ниже • ▶ — выбрана сейчас", center, top + 13, 0xB8C8FF);
+                "Свайп вниз / вбок / выпад вперёд активируют техники", center, top + 13, 0xB8C8FF);
         super.render(context, mouseX, mouseY, delta);
     }
 
