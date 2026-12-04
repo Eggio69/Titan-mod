@@ -155,6 +155,10 @@ public final class TitanMenuScreen extends Screen {
 
     private void chooseAbility(String ability) {
         TitanClientSettings.setActiveAbility(ability);
+        // Selecting a Titan technique must also leave normal mode; otherwise
+        // the server intentionally ignores every hand movement.
+        TitanClientSettings.setGameMode("sukuna");
+        sendCommand("titan mode sukuna");
         sendCommand("titan ability " + ability);
         clearAndInit();
     }
