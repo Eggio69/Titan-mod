@@ -10,17 +10,16 @@ import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 
 import java.util.HashMap;
-import java.util.Iterator;
 import java.util.Map;
 import java.util.UUID;
 
 /**
- * Server-authoritative impact processing. A hand impact is inferred from the
- * distance travelled between consecutive server-received Vivecraft poses.
+ * Server-authoritative impact processing. Both controllers are evaluated
+ * independently so a two-handed movement cannot silently discard one hand.
  */
 public final class HandImpactEngine {
     private static final Map<UUID, HandSample> LAST_SAMPLES = new HashMap<>();
-    private static final Map<UUID, Integer> COOLDOWNS = new HashMap<>();
+    private static final Map<UUID, HandCooldown> COOLDOWNS = new HashMap<>();
 
     private HandImpactEngine() {
     }
@@ -28,7 +27,7 @@ public final class HandImpactEngine {
     public static void tick(ServerPlayerEntity player, VrPoseSnapshot pose, TitanConfig config) {
         UUID id = player.getUuid();
         if (!player.isAlive() || player.isSpectator()) {
-            LAST_SAMPLES.remove(id);
+            forget(id);
             return;
         }
 
@@ -36,37 +35,22 @@ public final class HandImpactEngine {
                 new HandSample(pose.leftHandPosition(), pose.rightHandPosition()));
         if (previous == null) return;
 
-        if (COOLDOWNS.getOrDefault(id, 0) > 0) return;
+        HandCooldown cooldown = COOLDOWNS.computeIfAbsent(id, ignored -> new HandCooldown());
+        cooldown.tick();
 
         double leftSpeed = pose.leftHandPosition().distanceTo(previous.left()) * 20.0;
         double rightSpeed = pose.rightHandPosition().distanceTo(previous.right()) * 20.0;
 
-        boolean leftHit = leftSpeed >= config.impactThreshold;
-        boolean rightHit = rightSpeed >= config.impactThreshold;
-        if (!leftHit && !rightHit) return;
-
-        Vec3d impactPoint;
-        double speed;
-        if (leftSpeed >= rightSpeed) {
-            impactPoint = pose.leftHandPosition();
-            speed = leftSpeed;
-        } else {
-            impactPoint = pose.rightHandPosition();
-            speed = rightSpeed;
+        if (leftSpeed >= config.impactThreshold && cooldown.left == 0) {
+            applyImpact(player, pose.leftHandPosition(), leftSpeed, config);
+            cooldown.left = config.impactCooldownTicks;
+        }
+        if (rightSpeed >= config.impactThreshold && cooldown.right == 0) {
+            applyImpact(player, pose.rightHandPosition(), rightSpeed, config);
+            cooldown.right = config.impactCooldownTicks;
         }
 
-        applyImpact(player, impactPoint, speed, config);
-        COOLDOWNS.put(id, config.impactCooldownTicks);
-    }
-
-    public static void tickCooldowns() {
-        Iterator<Map.Entry<UUID, Integer>> iterator = COOLDOWNS.entrySet().iterator();
-        while (iterator.hasNext()) {
-            Map.Entry<UUID, Integer> entry = iterator.next();
-            int next = entry.getValue() - 1;
-            if (next <= 0) iterator.remove();
-            else entry.setValue(next);
-        }
+        if (cooldown.left == 0 && cooldown.right == 0) COOLDOWNS.remove(id);
     }
 
     public static void forget(UUID player) {
@@ -77,10 +61,10 @@ public final class HandImpactEngine {
     private static void applyImpact(ServerPlayerEntity source, Vec3d center,
                                     double handSpeed, TitanConfig config) {
         ServerWorld world = source.getServerWorld();
-        double strength = Math.min(config.knockbackStrength, config.knockbackStrength
-                * Math.max(0.35, handSpeed / Math.max(0.01, config.impactThreshold)));
+        double intensity = Math.min(1.0, handSpeed / Math.max(0.01, config.impactThreshold * 2.0));
+        double strength = config.knockbackStrength * intensity;
 
-        if (config.launchPlayers) {
+        if (config.launchPlayers && strength > 0) {
             double radius = Math.max(1.0, config.blockRadius + 1.5);
             Box area = new Box(center.x - radius, center.y - radius, center.z - radius,
                     center.x + radius, center.y + radius, center.z + radius);
@@ -88,12 +72,14 @@ public final class HandImpactEngine {
                     ServerPlayerEntity.class, area,
                     candidate -> candidate != source && candidate.isAlive() && !candidate.isSpectator())) {
                 Vec3d delta = target.getPos().subtract(center);
-                double distance = Math.max(0.35, delta.length());
-                if (distance > radius) continue;
+                double distance = delta.length();
+                if (distance > radius || distance < 0.001) continue;
+
                 Vec3d direction = delta.normalize();
                 double falloff = 1.0 - Math.min(1.0, distance / radius);
                 Vec3d impulse = direction.multiply(strength * (0.35 + falloff));
-                target.addVelocity(impulse.x, Math.max(config.verticalKnockback, impulse.y + config.verticalKnockback),
+                target.addVelocity(impulse.x,
+                        Math.max(config.verticalKnockback * intensity, impulse.y + config.verticalKnockback * intensity),
                         impulse.z);
                 target.velocityModified = true;
             }
@@ -126,5 +112,15 @@ public final class HandImpactEngine {
     }
 
     private record HandSample(Vec3d left, Vec3d right) {
+    }
+
+    private static final class HandCooldown {
+        private int left;
+        private int right;
+
+        private void tick() {
+            if (left > 0) left--;
+            if (right > 0) right--;
+        }
     }
 }
