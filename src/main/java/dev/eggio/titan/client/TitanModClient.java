@@ -19,8 +19,8 @@ import java.lang.reflect.Method;
  * so installing Titan on a non-VR client does not cause class-loading failures.
  */
 public final class TitanModClient implements ClientModInitializer {
-    private static final double MENU_TOUCH_DISTANCE = 0.20;
-    private static boolean wasOpeningGesture;
+    private static final double MENU_TOUCH_DISTANCE = 0.28;
+    private static boolean wasMenuGesture;
     private static boolean wasLeftTrigger;
     private static boolean wasRightTrigger;
     private static boolean wasScopeButton;
@@ -40,7 +40,7 @@ public final class TitanModClient implements ClientModInitializer {
         if (client.player == null || client.world == null || !isVrRunning()) {
             setScope(client, false);
             wasScopeButton = false;
-            wasOpeningGesture = false;
+            wasMenuGesture = false;
             wasLeftTrigger = false;
             wasRightTrigger = false;
             return;
@@ -50,12 +50,7 @@ public final class TitanModClient implements ClientModInitializer {
                 && !TitanClientSettings.isTutorialCompleted()) {
             TitanClientSettings.setTutorialCompleted(true);
             client.setScreen(new TitanTutorialScreen());
-            wasOpeningGesture = false;
-            return;
-        }
-
-        if (client.currentScreen != null) {
-            wasOpeningGesture = false;
+            wasMenuGesture = false;
             return;
         }
 
@@ -75,10 +70,37 @@ public final class TitanModClient implements ClientModInitializer {
             if (leftPos == null || rightPos == null) return;
 
             Object vr = invokeStatic("org.vivecraft.client_vr.provider.MCVR", "get");
-            Object attack = invoke(vr, "getInputAction", "vivecraft.key.attack");
-            boolean attackPressed = Boolean.TRUE.equals(invoke(attack, "isButtonPressed"));
-            boolean leftPressed = attackPressed && "LEFT".equals(handName(invoke(attack, "getCurrentHand")));
-            boolean rightPressed = attackPressed && "RIGHT".equals(handName(invoke(attack, "getCurrentHand")));
+            Object attackAction = invoke(vr, "getInputAction", "vivecraft.key.attack");
+            Object useAction = invoke(vr, "getInputAction", "vivecraft.key.use");
+            boolean attackPressed = Boolean.TRUE.equals(invoke(attackAction, "isButtonPressed"));
+            boolean usePressed = Boolean.TRUE.equals(invoke(useAction, "isButtonPressed"));
+            String attackHand = handName(invoke(attackAction, "getCurrentHand"));
+            boolean leftPressed = attackPressed && "LEFT".equals(attackHand);
+            boolean rightPressed = attackPressed && "RIGHT".equals(attackHand);
+
+            boolean handsTouching = leftPos.distanceTo(rightPos) <= MENU_TOUCH_DISTANCE;
+            boolean menuGesture = handsTouching && (attackPressed || usePressed);
+
+            // Bring the controller hands together and squeeze either trigger
+            // to open or close the floating Titan panel.
+            if (menuGesture && !wasMenuGesture) {
+                if (client.currentScreen instanceof TitanMenuScreen) {
+                    client.setScreen(null);
+                } else if (client.currentScreen == null) {
+                    client.setScreen(new TitanMenuScreen());
+                }
+            }
+            wasMenuGesture = menuGesture;
+
+            // Do not pass the menu gesture into gameplay or process gameplay
+            // triggers while a GUI is open.
+            if (client.currentScreen != null || menuGesture) {
+                wasLeftTrigger = leftPressed;
+                wasRightTrigger = rightPressed;
+                wasScopeButton = false;
+                return;
+            }
+
             if (leftPressed != wasLeftTrigger) {
                 sendCommand(client, "titan trigger left " + leftPressed);
                 wasLeftTrigger = leftPressed;
@@ -97,13 +119,6 @@ public final class TitanModClient implements ClientModInitializer {
             }
             wasScopeButton = scopePressed;
             if (!sniperSelected) setScope(client, false);
-
-            Object action = invoke(vr, "getInputAction", "vivecraft.key.vrinteract");
-            boolean rightInteract = Boolean.TRUE.equals(invoke(action, "isButtonPressed"))
-                    && "RIGHT".equals(handName(invoke(action, "getCurrentHand")));
-            boolean gesture = leftPos.distanceTo(rightPos) <= MENU_TOUCH_DISTANCE && rightInteract;
-            if (gesture && !wasOpeningGesture) client.setScreen(new TitanMenuScreen());
-            wasOpeningGesture = gesture;
         } catch (Throwable ignored) {
             // Vivecraft is optional and may be absent or still initializing.
         }
