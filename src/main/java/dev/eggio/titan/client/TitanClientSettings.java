@@ -15,6 +15,8 @@ public final class TitanClientSettings {
     private static String gameMode = "sukuna";
     private static boolean hintsEnabled = true;
     private static boolean tutorialCompleted;
+    private static boolean playerHighlights;
+    private static boolean sniperScope;
     private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("titan-client.properties");
 
     private TitanClientSettings() {}
@@ -29,6 +31,8 @@ public final class TitanClientSettings {
                 setGameMode(p.getProperty("gameMode", "sukuna"));
                 hintsEnabled = Boolean.parseBoolean(p.getProperty("hintsEnabled", "true"));
                 tutorialCompleted = Boolean.parseBoolean(p.getProperty("tutorialCompleted", "false"));
+                playerHighlights = Boolean.parseBoolean(p.getProperty("playerHighlights", "false"));
+                sniperScope = Boolean.parseBoolean(p.getProperty("sniperScope", "false"));
             } catch (Exception ignored) {
                 avatarScale = 3.0F;
                 activeAbility = "shockwave";
@@ -45,6 +49,8 @@ public final class TitanClientSettings {
         p.setProperty("gameMode", gameMode);
         p.setProperty("hintsEnabled", Boolean.toString(hintsEnabled));
         p.setProperty("tutorialCompleted", Boolean.toString(tutorialCompleted));
+        p.setProperty("playerHighlights", Boolean.toString(playerHighlights));
+        p.setProperty("sniperScope", Boolean.toString(sniperScope));
         try {
             Files.createDirectories(FILE.getParent());
             try (OutputStream out = Files.newOutputStream(FILE)) {
@@ -75,6 +81,11 @@ public final class TitanClientSettings {
             save();
         }
     }
+
+    public static boolean arePlayerHighlightsEnabled() { return playerHighlights; }
+    public static void setPlayerHighlightsEnabled(boolean value) { playerHighlights = value; save(); }
+    public static boolean isSniperScopeEnabled() { return sniperScope; }
+    public static void setSniperScopeEnabled(boolean value) { sniperScope = value; save(); }
 
     public static boolean areHintsEnabled() { return hintsEnabled; }
     public static void setHintsEnabled(boolean value) {
