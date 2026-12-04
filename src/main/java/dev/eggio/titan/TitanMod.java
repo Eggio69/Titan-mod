@@ -1,5 +1,7 @@
 package dev.eggio.titan;
 
+import dev.eggio.titan.command.TitanCommands;
+import dev.eggio.titan.config.TitanConfig;
 import net.fabricmc.api.ModInitializer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -10,6 +12,9 @@ public final class TitanMod implements ModInitializer {
 
     @Override
     public void onInitialize() {
-        LOGGER.info("Titan Mod initialized. Vivecraft integration is being prepared.");
+        TitanConfig.load();
+        TitanCommands.register();
+        TitanServer.register();
+        LOGGER.info("Titan Mod initialized: server-side Vivecraft pose and impact pipeline enabled.");
     }
 }
