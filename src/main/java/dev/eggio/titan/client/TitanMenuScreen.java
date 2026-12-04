@@ -14,12 +14,12 @@ public final class TitanMenuScreen extends Screen {
             "Клив", "Разделение", "Паучья сеть", "Разрез мира", "Снайперский режим", "Молот"
     };
     private static final String[] DESCRIPTIONS = {
-            "Выбранная способность активируется жестом руки.",
-            "Выбранная способность активируется жестом руки.",
-            "Выбранная способность активируется жестом руки.",
-            "Выбранная способность активируется жестом руки.",
+            "Короткая ближняя техника с отдельным визуальным эффектом.",
+            "Направленная техника с визуальным эффектом.",
+            "Областной эффект с сетчатой визуализацией.",
+            "Особый пространственный визуальный эффект.",
             "Режим прицела; действие Sprint переключает приближение.",
-            "Выбранная способность активируется движением руки."
+            "Сильный визуальный эффект при движении руки."
     };
 
     private static final int GRID_COLUMNS = 3;
@@ -173,7 +173,7 @@ public final class TitanMenuScreen extends Screen {
         int bh = scaled(BASE_BUTTON_H);
         int gap = scaled(BASE_GAP);
 
-        if (mouseY >= y0 && mouseY < y0 + 2 * bh + gap) {
+        int modeY = top() + scaled(22);\n        if (mouseX >= left() + scaled(14) && mouseX < left() + panelWidth() - scaled(14)\n                && mouseY >= modeY && mouseY < modeY + bh) {\n            return "Режим: " + modeLabel(TitanClientSettings.getGameMode()) + ". Переключает обычный режим и режимы Titan.";\n        }\n\n        if (mouseY >= y0 && mouseY < y0 + 2 * bh + gap) {
             int col = (int) ((mouseX - x0) / (bw + gap));
             int row = (int) ((mouseY - y0) / (bh + gap));
             if (col >= 0 && col < GRID_COLUMNS && row >= 0 && row < 2) {
