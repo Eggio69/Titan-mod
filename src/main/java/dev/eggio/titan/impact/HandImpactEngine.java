@@ -66,7 +66,7 @@ public final class HandImpactEngine {
         if ("hammer".equals(selectedWeapon)) {
             HammerSwingState swing = HAMMER_SWINGS.computeIfAbsent(id, ignored -> new HammerSwingState());
             double scale = Math.max(0.5, Math.min(8.0, config.avatarScale));
-            double windupHeight = 0.85 * scale;
+            double windupHeight = 0.85 * Math.min(1.5, scale);
             updateHammerHand(player, previous.left(), pose.leftHandPosition(), true,
                     swing, cooldown, config, windupHeight);
             updateHammerHand(player, previous.right(), pose.rightHandPosition(), false,
@@ -256,14 +256,14 @@ public final class HandImpactEngine {
         double speed = delta.length() * 20.0;
         double minSwingSpeed = Math.max(config.impactThreshold, 2.2);
         boolean raised = to.y > player.getY() + windupHeight;
-        boolean activelyRaising = delta.y > 0.075 * Math.max(0.5, config.avatarScale);
+        boolean activelyRaising = delta.y > 0.075;
         boolean armed = left ? swing.leftArmed : swing.rightArmed;
 
         if (raised || activelyRaising) armed = true;
 
         double downwardRatio = delta.lengthSquared() < 1.0E-6
                 ? 0.0 : -delta.y / delta.length();
-        boolean decisiveDownSwing = delta.y < -0.075 * Math.max(0.5, config.avatarScale)
+        boolean decisiveDownSwing = delta.y < -0.075
                 && downwardRatio >= 0.52 && speed >= minSwingSpeed;
 
         int handCooldown = left ? cooldown.left : cooldown.right;
