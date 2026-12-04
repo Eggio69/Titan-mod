@@ -27,7 +27,6 @@ public final class HandImpactEngine {
     private static final Map<UUID, String> PLAYER_MODES = new HashMap<>();
     private static final Map<UUID, String> PLAYER_ABILITIES = new HashMap<>();
     private static final Map<UUID, String> SHIELD_MODES = new HashMap<>();
-    private static final java.util.Set<UUID> HAMMER_DAMAGE_TARGETS = new java.util.HashSet<>();
 
     private HandImpactEngine() {
     }
@@ -102,7 +101,7 @@ public final class HandImpactEngine {
     }
 
     public static void setShieldMode(ServerPlayerEntity player, String mode) {
-        if (!java.util.Set.of("off", "all", "hammer").contains(mode)) return;
+        if (!java.util.Set.of("off", "all", "mace").contains(mode)) return;
         if ("off".equals(mode)) SHIELD_MODES.remove(player.getUuid());
         else SHIELD_MODES.put(player.getUuid(), mode);
     }
@@ -113,8 +112,7 @@ public final class HandImpactEngine {
 
     public static boolean blocksDamage(ServerPlayerEntity player) {
         String mode = getShieldMode(player);
-        return "all".equals(mode) || ("hammer".equals(mode)
-                && HAMMER_DAMAGE_TARGETS.contains(player.getUuid()));
+        return "all".equals(mode);
     }
 
     public static void setMode(ServerPlayerEntity player, String mode) {
@@ -192,7 +190,6 @@ public final class HandImpactEngine {
         PLAYER_MODES.remove(player);
         PLAYER_ABILITIES.remove(player);
         SHIELD_MODES.remove(player);
-        HAMMER_DAMAGE_TARGETS.remove(player);
         LAST_SAMPLES.remove(player);
         COOLDOWNS.remove(player);
         HAMMER_SWINGS.remove(player);
@@ -402,14 +399,8 @@ public final class HandImpactEngine {
             double distance = delta.length();
             if (distance > radius || distance < 0.001) continue;
             double falloff = 1.0 - distance / radius;
-            UUID targetId = target.getUuid();
-            HAMMER_DAMAGE_TARGETS.add(targetId);
-            try {
-                target.damage(world, world.getDamageSources().playerAttack(source),
-                        (float) (damage * (0.45 + 0.55 * falloff)));
-            } finally {
-                HAMMER_DAMAGE_TARGETS.remove(targetId);
-            }
+            target.damage(world, world.getDamageSources().playerAttack(source),
+                    (float) (damage * (0.45 + 0.55 * falloff)));
             Vec3d push = delta.normalize().multiply((1.0 + scale * 0.32) * power);
             target.addVelocity(push.x, Math.max(0.45, push.y + 0.45 + scale * 0.08 * power), push.z);
         }
