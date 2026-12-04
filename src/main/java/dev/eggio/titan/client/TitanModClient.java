@@ -4,6 +4,12 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.util.math.Vec3d;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.particle.ParticleTypes;
+
+import java.util.HashSet;
+import java.util.Set;
+import java.util.UUID;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -17,6 +23,11 @@ public final class TitanModClient implements ClientModInitializer {
     private static boolean wasOpeningGesture;
     private static boolean wasLeftTrigger;
     private static boolean wasRightTrigger;
+    private static boolean wasScopeButton;
+    private static boolean scopeActive;
+    private static Integer previousFov;
+    private static int auraTick;
+    private static final Set<UUID> locallyGlowing = new HashSet<>();
 
     @Override
     public void onInitializeClient() {
@@ -25,7 +36,10 @@ public final class TitanModClient implements ClientModInitializer {
     }
 
     private static void tickMenuGesture(MinecraftClient client) {
+        tickPlayerHighlights(client);
         if (client.player == null || client.world == null || !isVrRunning()) {
+            setScope(client, false);
+            wasScopeButton = false;
             wasOpeningGesture = false;
             wasLeftTrigger = false;
             wasRightTrigger = false;
@@ -74,6 +88,16 @@ public final class TitanModClient implements ClientModInitializer {
                 wasRightTrigger = rightPressed;
             }
 
+            boolean sniperSelected = "sniper".equals(TitanClientSettings.getActiveAbility());
+            Object scopeAction = invoke(vr, "getInputAction", "vivecraft.key.sprint");
+            boolean scopePressed = sniperSelected && Boolean.TRUE.equals(invoke(scopeAction, "isButtonPressed"));
+            if (scopePressed && !wasScopeButton) {
+                setScope(client, !scopeActive);
+                TitanClientSettings.setSniperScopeEnabled(scopeActive);
+            }
+            wasScopeButton = scopePressed;
+            if (!sniperSelected) setScope(client, false);
+
             Object action = invoke(vr, "getInputAction", "vivecraft.key.vrinteract");
             boolean rightInteract = Boolean.TRUE.equals(invoke(action, "isButtonPressed"))
                     && "RIGHT".equals(handName(invoke(action, "getCurrentHand")));
@@ -82,6 +106,65 @@ public final class TitanModClient implements ClientModInitializer {
             wasOpeningGesture = gesture;
         } catch (Throwable ignored) {
             // Vivecraft is optional and may be absent or still initializing.
+        }
+    }
+
+    private static void tickPlayerHighlights(MinecraftClient client) {
+        if (client.world == null || client.player == null) return;
+        boolean enabled = TitanClientSettings.arePlayerHighlightsEnabled();
+        Set<UUID> visibleNow = new HashSet<>();
+        auraTick++;
+        for (PlayerEntity target : client.world.getPlayers()) {
+            if (target == client.player || !target.isAlive()) continue;
+            if (enabled) {
+                visibleNow.add(target.getUuid());
+                if (!target.isGlowing()) {
+                    target.setGlowing(true);
+                    locallyGlowing.add(target.getUuid());
+                }
+                if (auraTick % 4 == 0) {
+                    double y = target.getY() + 0.15 + Math.random() * Math.max(0.5, target.getHeight());
+                    double angle = (auraTick * 0.22) + target.getId();
+                    double radius = Math.max(0.28, target.getWidth() * 0.72);
+                    client.world.addParticle(ParticleTypes.WITCH,
+                            target.getX() + Math.cos(angle) * radius, y,
+                            target.getZ() + Math.sin(angle) * radius, 0.0, 0.025, 0.0);
+                    client.world.addParticle(ParticleTypes.END_ROD,
+                            target.getX() - Math.cos(angle) * radius, y,
+                            target.getZ() - Math.sin(angle) * radius, 0.0, 0.012, 0.0);
+                }
+            }
+        }
+        locallyGlowing.removeIf(id -> {
+            if (visibleNow.contains(id)) return false;
+            PlayerEntity old = client.world.getPlayers().stream()
+                    .filter(player -> player.getUuid().equals(id)).findFirst().orElse(null);
+            if (old != null) old.setGlowing(false);
+            return true;
+        });
+        if (!enabled) {
+            for (PlayerEntity target : client.world.getPlayers()) {
+                if (locallyGlowing.remove(target.getUuid())) target.setGlowing(false);
+            }
+        }
+    }
+
+    private static void setScope(MinecraftClient client, boolean enabled) {
+        if (scopeActive == enabled) return;
+        scopeActive = enabled;
+        try {
+            Object fov = invoke(client.options, "getFov");
+            if (fov == null) return;
+            if (enabled) {
+                Object value = invoke(fov, "getValue");
+                if (value instanceof Integer number) previousFov = number;
+                invoke(fov, "setValue", 25);
+            } else if (previousFov != null) {
+                invoke(fov, "setValue", previousFov);
+                previousFov = null;
+            }
+        } catch (Throwable ignored) {
+            // Keep the weapon usable if the optional zoom API changes.
         }
     }
 
