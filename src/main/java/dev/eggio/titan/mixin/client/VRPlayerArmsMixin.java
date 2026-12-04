@@ -1,5 +1,6 @@
 package dev.eggio.titan.mixin.client;
 
+import dev.eggio.titan.client.TitanClientSettings;
 import net.minecraft.client.model.ModelPart;
 import net.minecraft.client.render.entity.state.PlayerEntityRenderState;
 import org.spongepowered.asm.mixin.Mixin;
@@ -8,9 +9,9 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.vivecraft.client.extensions.EntityRenderStateExtension;
-import org.vivecraft.client.render.VRPlayerModel_WithArms;\nimport dev.eggio.titan.client.TitanClientSettings;
+import org.vivecraft.client.render.VRPlayerModel_WithArms;
 
-/** Scales both separate Vivecraft controller-tracked arm model parts. */
+/** Enlarges both separate Vivecraft controller-tracked hands without replacing their skin UVs. */
 @Mixin(VRPlayerModel_WithArms.class)
 public abstract class VRPlayerArmsMixin {
     @Shadow public ModelPart leftHand;
