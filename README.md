@@ -7,7 +7,7 @@ Admin-only giant VR avatars for Minecraft **1.21.11 Fabric**, integrated with **
 - Fabric 1.21.11 project scaffold and GitHub Actions build workflow.
 - Vivecraft server API adapter reads world-space head, off-hand and main-hand positions.
 - JSON configuration is created at `config/titan-mod.json`.
-- OP-only commands: `/titan reload`, `/titan enable`, `/titan scale`, `/titan radius`, `/titan force`, `/titan threshold`.
+- OP-only commands: `/titan reload`, `/titan enable`, `/titan scale`, `/titan headscale`, `/titan handscale`, `/titan radius`, `/titan force`, `/titan threshold`, `/titan breakblocks`, `/titan launchplayers`, `/titan protectblockentities`.
 - Server-side hand movement detection with independent left/right cooldowns.
 - Configurable player knockback and spherical block-breaking radius.
 - Unbreakable blocks, world-border checks and block entities are filtered by default.
