@@ -70,6 +70,9 @@ public final class HandImpactEngine {
             if ("burst".equals(ability)) radius *= 1.8;
             if ("pull".equals(ability)) strength *= 0.75;
             if ("slam".equals(ability)) strength *= 1.15;
+            if ("repulse".equals(ability)) strength *= 1.8;
+            if ("quake".equals(ability)) radius *= 1.35;
+            if ("crush".equals(ability)) strength *= 1.45;
             Box area = new Box(center.x - radius, center.y - radius, center.z - radius,
                     center.x + radius, center.y + radius, center.z + radius);
             for (ServerPlayerEntity target : world.getEntitiesByClass(
@@ -84,14 +87,18 @@ public final class HandImpactEngine {
                 double falloff = 1.0 - Math.min(1.0, distance / radius);
                 Vec3d impulse = direction.multiply(strength * (0.35 + falloff));
                 target.addVelocity(impulse.x,
-                        Math.max(("slam".equals(ability) ? config.verticalKnockback * 2.2 : config.verticalKnockback) * intensity,
+                        Math.max((("slam".equals(ability) || "crush".equals(ability) || "quake".equals(ability)) ? config.verticalKnockback * 2.2 : config.verticalKnockback) * intensity,
                                 impulse.y + config.verticalKnockback * intensity),
                         impulse.z);
             }
         }
 
         if (config.breakBlocks && config.blockRadius > 0) {
-            int radius = "burst".equals(ability) ? Math.min(8, config.blockRadius * 2) : config.blockRadius;
+            int radius = config.blockRadius;
+            if ("burst".equals(ability)) radius = Math.min(8, Math.max(1, config.blockRadius * 2));
+            if ("quake".equals(ability)) radius = Math.min(8, config.blockRadius + 1);
+            if ("drill".equals(ability)) radius = Math.min(8, Math.max(1, config.blockRadius));
+            if ("pull".equals(ability) || "repulse".equals(ability) || "crush".equals(ability)) radius = 0;
             breakBlocks(world, source, center, radius, config.protectBlockEntities);
         }
     }
