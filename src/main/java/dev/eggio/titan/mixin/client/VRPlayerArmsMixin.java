@@ -15,8 +15,6 @@ import org.vivecraft.client.render.VRPlayerModel_WithArms;
 public abstract class VRPlayerArmsMixin {
     @Shadow public ModelPart leftHand;
     @Shadow public ModelPart rightHand;
-    @Shadow public ModelPart leftHandSleeve;
-    @Shadow public ModelPart rightHandSleeve;
 
     @Inject(method = "setAngles", at = @At("TAIL"))
     private void titan$scaleVrHands(PlayerEntityRenderState state, CallbackInfo ci) {
@@ -24,8 +22,6 @@ public abstract class VRPlayerArmsMixin {
         float scale = 1.35F;
         titan$scale(leftHand, scale);
         titan$scale(rightHand, scale);
-        titan$scale(leftHandSleeve, scale);
-        titan$scale(rightHandSleeve, scale);
     }
 
     private static void titan$scale(ModelPart part, float scale) {
