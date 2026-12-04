@@ -9,7 +9,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.vivecraft.client.extensions.EntityRenderStateExtension;
-import org.vivecraft.client.render.VRPlayerModel;
+import org.vivecraft.client.render.VRPlayerModel;\nimport dev.eggio.titan.client.TitanClientSettings;
 
 /** Scales the head and hat on Vivecraft's own VR player model. */
 @Mixin(VRPlayerModel.class)
@@ -20,7 +20,7 @@ public abstract class VRPlayerModelMixin {
     @Inject(method = "setAngles", at = @At("TAIL"))
     private void titan$scaleVrHead(PlayerEntityRenderState state, CallbackInfo ci) {
         if (((EntityRenderStateExtension) state).vivecraft$getRotInfo() == null) return;
-        float scale = 3.0F;
+        float scale = TitanClientSettings.getHeadScale();
         head.xScale = scale;
         head.yScale = scale;
         head.zScale = scale;
