@@ -39,6 +39,18 @@ public final class HandImpactEngine {
                 new HandSample(pose.leftHandPosition(), pose.rightHandPosition()));
         if (previous == null) return;
 
+        String selectedWeapon = PLAYER_ABILITIES.getOrDefault(id, config.activeAbility);
+        if ("sniper".equals(selectedWeapon)) {
+            TriggerState trigger = TRIGGERS.get(id);
+            if (trigger != null) {
+                if (trigger.leftJustPressed) fireSniper(player, pose.leftHandPosition(), pose.leftHandDirection(), config);
+                if (trigger.rightJustPressed) fireSniper(player, pose.rightHandPosition(), pose.rightHandDirection(), config);
+                trigger.leftJustPressed = false;
+                trigger.rightJustPressed = false;
+            }
+            return;
+        }
+
         if ("classic".equals(PLAYER_MODES.getOrDefault(id, config.gameMode))) {
             updateGrab(player, pose);
             return;
@@ -66,7 +78,7 @@ public final class HandImpactEngine {
 
     public static void setAbility(ServerPlayerEntity player, String ability) {
         if (java.util.Set.of("shockwave", "pull", "burst", "slam", "repulse", "drill", "quake", "crush",
-                "cleave", "dismantle", "spiderweb", "world_cut").contains(ability)) {
+                "cleave", "dismantle", "spiderweb", "world_cut", "sniper", "hammer").contains(ability)) {
             PLAYER_ABILITIES.put(player.getUuid(), ability);
         }
     }
@@ -163,6 +175,11 @@ public final class HandImpactEngine {
                 && Math.abs(movement.y) < 0.55;
         boolean thrust = movement.dotProduct(source.getRotationVec(1.0F)) > 0.72;
 
+        if ("hammer".equals(ability) && downward) {
+            hammerImpact(source, to, movement, speed, config);
+            return;
+        }
+        if ("sniper".equals(ability)) return;
         if ("cleave".equals(ability) && downward) {
             launchAlongGesture(source, from, to, movement, speed, config, true);
             return;
@@ -257,6 +274,78 @@ public final class HandImpactEngine {
             if ("drill".equals(ability)) radius = 1;
             if ("pull".equals(ability) || "repulse".equals(ability) || "crush".equals(ability)) radius = 0;
             breakBlocks(world, source, center, radius, config.protectBlockEntities);
+        }
+    }
+
+
+    private static void fireSniper(ServerPlayerEntity source, Vec3d origin, Vec3d aim,
+                                   TitanConfig config) {
+        ServerWorld world = (ServerWorld) source.getEntityWorld();
+        double scale = Math.max(0.5, Math.min(8.0, config.avatarScale));
+        double range = Math.min(160.0, 24.0 * scale);
+        double hitRadius = Math.max(0.18, 0.12 * scale);
+        double damage = Math.min(40.0, 5.0 * scale);
+        Vec3d direction = aim.normalize();
+        if (direction.lengthSquared() < 0.5) direction = source.getRotationVec(1.0F);
+        Vec3d end = origin.add(direction.multiply(range));
+        Box search = new Box(origin, end).expand(hitRadius + 1.0);
+        ServerPlayerEntity target = null;
+        double bestAlong = Double.MAX_VALUE;
+        for (ServerPlayerEntity candidate : world.getEntitiesByClass(ServerPlayerEntity.class, search,
+                p -> p != source && p.isAlive() && !p.isSpectator())) {
+            Vec3d toTarget = candidate.getEntityPos().add(0, candidate.getHeight() * 0.5, 0).subtract(origin);
+            double along = toTarget.dotProduct(direction);
+            if (along < 0 || along > range || along >= bestAlong) continue;
+            double distance = toTarget.subtract(direction.multiply(along)).length();
+            if (distance <= hitRadius + candidate.getWidth() * 0.35) {
+                target = candidate;
+                bestAlong = along;
+            }
+        }
+        if (target != null) {
+            target.damage(world, world.getDamageSources().playerAttack(source), (float) damage);
+            Vec3d push = direction.multiply(Math.min(2.2, 0.35 + scale * 0.18));
+            target.addVelocity(push.x, Math.max(0.08, push.y + 0.08), push.z);
+            world.spawnParticles(net.minecraft.particle.ParticleTypes.CRIT,
+                    target.getX(), target.getY() + target.getHeight() * 0.5, target.getZ(),
+                    12, 0.18, 0.18, 0.18, 0.02);
+        } else {
+            world.spawnParticles(net.minecraft.particle.ParticleTypes.END_ROD,
+                    end.x, end.y, end.z, 3, 0.04, 0.04, 0.04, 0.0);
+        }
+        world.spawnParticles(net.minecraft.particle.ParticleTypes.FLASH,
+                origin.x, origin.y, origin.z, 1, 0, 0, 0, 0);
+    }
+
+    private static void hammerImpact(ServerPlayerEntity source, Vec3d center, Vec3d direction,
+                                     double handSpeed, TitanConfig config) {
+        ServerWorld world = (ServerWorld) source.getEntityWorld();
+        double scale = Math.max(0.5, Math.min(8.0, config.avatarScale));
+        double radius = Math.min(12.0, 1.6 * scale);
+        double damage = Math.min(32.0, 3.5 * scale);
+        double intensity = Math.min(1.0, handSpeed / Math.max(0.01, config.impactThreshold * 2.0));
+        Box area = new Box(center.x - radius, center.y - radius, center.z - radius,
+                center.x + radius, center.y + radius, center.z + radius);
+        for (ServerPlayerEntity target : world.getEntitiesByClass(ServerPlayerEntity.class, area,
+                p -> p != source && p.isAlive() && !p.isSpectator())) {
+            Vec3d delta = target.getEntityPos().subtract(center);
+            double distance = delta.length();
+            if (distance > radius || distance < 0.001) continue;
+            double falloff = 1.0 - distance / radius;
+            target.damage(world, world.getDamageSources().playerAttack(source),
+                    (float) (damage * (0.45 + 0.55 * falloff)));
+            Vec3d push = delta.normalize().multiply((1.0 + scale * 0.32) * (0.55 + intensity * 0.45));
+            target.addVelocity(push.x, Math.max(0.45, push.y + 0.65 + scale * 0.08), push.z);
+        }
+        int particles = Math.min(48, 8 + (int) (scale * 5));
+        world.spawnParticles(net.minecraft.particle.ParticleTypes.CLOUD,
+                center.x, center.y, center.z, particles, radius * 0.28, 0.08, radius * 0.28, 0.025);
+        world.spawnParticles(net.minecraft.particle.ParticleTypes.BLOCK,
+                center.x, center.y, center.z, particles / 2, radius * 0.2, 0.12, radius * 0.2, 0.08,
+                net.minecraft.block.Blocks.DEEPSLATE.getDefaultState());
+        if (config.breakBlocks && config.blockRadius > 0) {
+            int blockRadius = Math.min(8, (int) Math.ceil(config.blockRadius * scale / 3.0));
+            breakBlocks(world, source, center, blockRadius, config.protectBlockEntities);
         }
     }
 
