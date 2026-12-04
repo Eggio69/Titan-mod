@@ -42,6 +42,9 @@ public final class HandImpactEngine {
                 new HandSample(pose.leftHandPosition(), pose.rightHandPosition()));
         if (previous == null) return;
 
+        String activeMode = PLAYER_MODES.getOrDefault(id, "normal");
+        if ("normal".equals(activeMode)) return;
+
         String selectedWeapon = PLAYER_ABILITIES.getOrDefault(id, config.activeAbility);
         if ("sniper".equals(selectedWeapon)) {
             TriggerState trigger = TRIGGERS.get(id);
@@ -54,7 +57,7 @@ public final class HandImpactEngine {
             return;
         }
 
-        if ("classic".equals(PLAYER_MODES.getOrDefault(id, config.gameMode))) {
+        if ("classic".equals(activeMode)) {
             updateGrab(player, pose);
             return;
         }
@@ -116,7 +119,12 @@ public final class HandImpactEngine {
     }
 
     public static void setMode(ServerPlayerEntity player, String mode) {
-        if (java.util.Set.of("classic", "sukuna").contains(mode)) PLAYER_MODES.put(player.getUuid(), mode);
+        if (java.util.Set.of("normal", "classic", "sukuna").contains(mode)) {
+            if ("normal".equals(mode)) {
+                PLAYER_MODES.remove(player.getUuid());
+                GRABS.remove(player.getUuid());
+            } else PLAYER_MODES.put(player.getUuid(), mode);
+        }
     }
 
     public static void setTrigger(ServerPlayerEntity player, boolean left, boolean pressed) {
