@@ -20,6 +20,8 @@ import java.util.UUID;
 public final class HandImpactEngine {
     private static final Map<UUID, HandSample> LAST_SAMPLES = new HashMap<>();
     private static final Map<UUID, HandCooldown> COOLDOWNS = new HashMap<>();
+    private static final Map<UUID, TriggerState> TRIGGERS = new HashMap<>();
+    private static final Map<UUID, GrabState> GRABS = new HashMap<>();
 
     private HandImpactEngine() {
     }
@@ -34,6 +36,11 @@ public final class HandImpactEngine {
         HandSample previous = LAST_SAMPLES.put(id,
                 new HandSample(pose.leftHandPosition(), pose.rightHandPosition()));
         if (previous == null) return;
+
+        if ("classic".equals(config.gameMode)) {
+            updateGrab(player, pose);
+            return;
+        }
 
         HandCooldown cooldown = COOLDOWNS.computeIfAbsent(id, ignored -> new HandCooldown());
         cooldown.tick();
@@ -55,7 +62,71 @@ public final class HandImpactEngine {
         if (cooldown.left == 0 && cooldown.right == 0) COOLDOWNS.remove(id);
     }
 
+    public static void setTrigger(ServerPlayerEntity player, boolean left, boolean pressed) {
+        UUID id = player.getUuid();
+        TriggerState state = TRIGGERS.computeIfAbsent(id, ignored -> new TriggerState());
+        boolean wasPressed = left ? state.left : state.right;
+        if (left) state.left = pressed; else state.right = pressed;
+        if (!pressed && wasPressed) {
+            GrabState grab = GRABS.remove(id);
+            if (grab != null) {
+                ServerPlayerEntity target = player.getEntityWorld() instanceof ServerWorld world
+                        ? world.getServer().getPlayerManager().getPlayer(grab.target) : null;
+                if (target != null) {
+                    Vec3d throwVelocity = (left ? grab.lastLeft : grab.lastRight).multiply(1.35);
+                    target.addVelocity(throwVelocity.x, throwVelocity.y + 0.25, throwVelocity.z);
+                }
+            }
+        }
+    }
+
+    private static void updateGrab(ServerPlayerEntity player, VrPoseSnapshot pose) {
+        UUID id = player.getUuid();
+        TriggerState trigger = TRIGGERS.get(id);
+        if (trigger == null) return;
+        Vec3d left = pose.leftHandPosition();
+        Vec3d right = pose.rightHandPosition();
+        GrabState held = GRABS.get(id);
+        if (held != null) {
+            ServerPlayerEntity target = player.getEntityWorld() instanceof ServerWorld world
+                    ? world.getServer().getPlayerManager().getPlayer(held.target) : null;
+            if (target == null || !target.isAlive()) { GRABS.remove(id); return; }
+            Vec3d hand = held.left ? left : right;
+            Vec3d delta = hand.subtract(target.getEntityPos());
+            Vec3d velocity = delta.multiply(0.55);
+            target.addVelocity(velocity.x, velocity.y, velocity.z);
+            held.lastLeft = left.subtract(held.previousLeft);
+            held.lastRight = right.subtract(held.previousRight);
+            held.previousLeft = left;
+            held.previousRight = right;
+            return;
+        }
+        if (trigger.left) tryGrabOrPunch(player, left, true, pose);
+        if (trigger.right) tryGrabOrPunch(player, right, false, pose);
+    }
+
+    private static void tryGrabOrPunch(ServerPlayerEntity source, Vec3d hand, boolean left, VrPoseSnapshot pose) {
+        ServerWorld world = (ServerWorld) source.getEntityWorld();
+        Box area = new Box(hand.x - 1.35, hand.y - 1.35, hand.z - 1.35,
+                hand.x + 1.35, hand.y + 1.35, hand.z + 1.35);
+        ServerPlayerEntity target = world.getEntitiesByClass(ServerPlayerEntity.class, area,
+                candidate -> candidate != source && candidate.isAlive() && !candidate.isSpectator())
+                .stream().min(java.util.Comparator.comparingDouble(p -> p.getEntityPos().squaredDistanceTo(hand)))
+                .orElse(null);
+        if (target == null) return;
+        Vec3d delta = target.getEntityPos().subtract(hand);
+        if (delta.length() <= 1.15) {
+            GRABS.put(source.getUuid(), new GrabState(target.getUuid(), left,
+                    pose.leftHandPosition(), pose.rightHandPosition()));
+        } else {
+            Vec3d punch = delta.normalize().multiply(-1.15);
+            target.addVelocity(punch.x, 0.35, punch.z);
+        }
+    }
+
     public static void forget(UUID player) {
+        TRIGGERS.remove(player);
+        GRABS.remove(player);
         LAST_SAMPLES.remove(player);
         COOLDOWNS.remove(player);
     }
@@ -187,6 +258,17 @@ public final class HandImpactEngine {
                     world.breakBlock(pos, true, source);
                 }
             }
+        }
+    }
+
+    private static final class TriggerState { private boolean left; private boolean right; }
+    private static final class GrabState {
+        private final UUID target; private final boolean left;
+        private Vec3d previousLeft; private Vec3d previousRight;
+        private Vec3d lastLeft = Vec3d.ZERO; private Vec3d lastRight = Vec3d.ZERO;
+        private GrabState(UUID target, boolean left, Vec3d previousLeft, Vec3d previousRight) {
+            this.target = target; this.left = left;
+            this.previousLeft = previousLeft; this.previousRight = previousRight;
         }
     }
 
