@@ -11,7 +11,8 @@ import java.util.Properties;
 /** Persistent client-side preview, tutorial and ability settings. */
 public final class TitanClientSettings {
     private static float avatarScale = 3.0F;
-    private static String activeAbility = "shockwave";
+    private static String activeAbility = "cleave";
+    private static String gameMode = "sukuna";
     private static boolean hintsEnabled = true;
     private static boolean tutorialCompleted;
     private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("titan-client.properties");
@@ -24,7 +25,8 @@ public final class TitanClientSettings {
             try (InputStream in = Files.newInputStream(FILE)) {
                 p.load(in);
                 avatarScale = clamp(Float.parseFloat(p.getProperty("avatarScale", "3.0")));
-                setActiveAbility(p.getProperty("activeAbility", "shockwave"));
+                setActiveAbility(p.getProperty("activeAbility", "cleave"));
+                setGameMode(p.getProperty("gameMode", "sukuna"));
                 hintsEnabled = Boolean.parseBoolean(p.getProperty("hintsEnabled", "true"));
                 tutorialCompleted = Boolean.parseBoolean(p.getProperty("tutorialCompleted", "false"));
             } catch (Exception ignored) {
@@ -40,6 +42,7 @@ public final class TitanClientSettings {
         Properties p = new Properties();
         p.setProperty("avatarScale", Float.toString(avatarScale));
         p.setProperty("activeAbility", activeAbility);
+        p.setProperty("gameMode", gameMode);
         p.setProperty("hintsEnabled", Boolean.toString(hintsEnabled));
         p.setProperty("tutorialCompleted", Boolean.toString(tutorialCompleted));
         try {
@@ -64,6 +67,8 @@ public final class TitanClientSettings {
     }
 
     public static String getActiveAbility() { return activeAbility; }
+    public static String getGameMode() { return gameMode; }
+    public static void setGameMode(String value) { if (java.util.Set.of("classic", "sukuna").contains(value)) { gameMode = value; save(); } }
     public static void setActiveAbility(String value) {
         if (java.util.Set.of("shockwave", "pull", "burst", "slam", "repulse", "drill", "quake", "crush", "cleave", "dismantle", "spiderweb", "world_cut").contains(value)) {
             activeAbility = value;
