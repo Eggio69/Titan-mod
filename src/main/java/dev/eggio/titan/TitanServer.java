@@ -17,7 +17,6 @@ public final class TitanServer {
 
     private static void tick(MinecraftServer server) {
         TitanConfig config = TitanConfig.get();
-        HandImpactEngine.tickCooldowns();
         if (!config.enabled) return;
 
         for (ServerPlayerEntity player : server.getPlayerManager().getPlayerList()) {
