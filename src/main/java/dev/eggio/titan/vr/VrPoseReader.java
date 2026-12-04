@@ -2,33 +2,89 @@ package dev.eggio.titan.vr;
 
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.math.Vec3d;
-import org.vivecraft.api.VRAPI;
-import org.vivecraft.api.data.VRPose;
+
+import java.lang.reflect.Method;
 
 /**
- * Adapter between Vivecraft's server API and Titan's internal pose representation.
- * Vivecraft documents body-part positions as Minecraft world-space coordinates.
+ * Optional Vivecraft server integration.
+ *
+ * All Vivecraft access is reflective so a dedicated server can load Titan even
+ * when Vivecraft is not installed. VR mechanics simply remain inactive until
+ * Vivecraft's server API is available and the player is recognized as a VR user.
  */
 public final class VrPoseReader {
+    private static final String API_CLASS = "org.vivecraft.api.VRAPI";
+
     private VrPoseReader() {
     }
 
     public static VrPoseSnapshot read(ServerPlayerEntity player) {
-        VRAPI api = VRAPI.instance();
-        if (api == null || !api.isVRPlayer(player)) return null;
+        try {
+            Class<?> apiClass = Class.forName(API_CLASS, false, VrPoseReader.class.getClassLoader());
+            Object api = invokeStatic(apiClass, "instance");
+            if (api == null || !Boolean.TRUE.equals(invoke(api, "isVRPlayer", player))) return null;
 
-        VRPose pose = api.getVRPose(player);
-        if (pose == null || pose.getHead() == null
-                || pose.getOffHand() == null || pose.getMainHand() == null) {
+            Object pose = invoke(api, "getVRPose", player);
+            if (pose == null) return null;
+
+            Object head = invoke(pose, "getHead");
+            Object offHand = invoke(pose, "getOffHand");
+            Object mainHand = invoke(pose, "getMainHand");
+            if (head == null || offHand == null || mainHand == null) return null;
+
+            Vec3d headPos = vector(invoke(head, "getPos"));
+            Vec3d headDir = vector(invoke(head, "getDir"));
+            Vec3d offPos = vector(invoke(offHand, "getPos"));
+            Vec3d mainPos = vector(invoke(mainHand, "getPos"));
+            Vec3d offDir = vector(invoke(offHand, "getDir"));
+            Vec3d mainDir = vector(invoke(mainHand, "getDir"));
+            if (headPos == null || headDir == null || offPos == null || mainPos == null
+                    || offDir == null || mainDir == null) return null;
+
+            boolean leftHanded = Boolean.TRUE.equals(invoke(pose, "isLeftHanded"));
+            boolean seated = Boolean.TRUE.equals(invoke(pose, "isSeated"));
+            Vec3d leftPos = leftHanded ? mainPos : offPos;
+            Vec3d rightPos = leftHanded ? offPos : mainPos;
+            Vec3d leftDir = leftHanded ? mainDir : offDir;
+            Vec3d rightDir = leftHanded ? offDir : mainDir;
+
+            return new VrPoseSnapshot(headPos, headDir, leftPos, leftDir,
+                    rightPos, rightDir, seated, leftHanded);
+        } catch (ClassNotFoundException ignored) {
+            // Vivecraft is an optional integration, not a hard dependency.
+            return null;
+        } catch (ReflectiveOperationException | LinkageError ignored) {
+            // Covers Vivecraft API differences and partial initialization safely.
+            return null;
+        } catch (RuntimeException ignored) {
             return null;
         }
+    }
 
-        return new VrPoseSnapshot(
-                pose.getHead().getPos(), pose.getHead().getDir(),
-                pose.getOffHand().getPos(), pose.getOffHand().getDir(),
-                pose.getMainHand().getPos(), pose.getMainHand().getDir(),
-                pose.isSeated(), pose.isLeftHanded()
-        );
+    private static Vec3d vector(Object value) {
+        return value instanceof Vec3d vec ? vec : null;
+    }
+
+    private static Object invokeStatic(Class<?> owner, String name) throws ReflectiveOperationException {
+        Method method = owner.getMethod(name);
+        return method.invoke(null);
+    }
+
+    private static Object invoke(Object target, String name, Object... args) throws ReflectiveOperationException {
+        if (target == null) return null;
+        for (Method method : target.getClass().getMethods()) {
+            if (!method.getName().equals(name) || method.getParameterCount() != args.length) continue;
+            Class<?>[] types = method.getParameterTypes();
+            boolean matches = true;
+            for (int i = 0; i < types.length; i++) {
+                if (args[i] != null && !types[i].isAssignableFrom(args[i].getClass())) {
+                    matches = false;
+                    break;
+                }
+            }
+            if (matches) return method.invoke(target, args);
+        }
+        throw new NoSuchMethodException(target.getClass().getName() + "#" + name);
     }
 
     public record VrPoseSnapshot(
