@@ -123,17 +123,29 @@ public final class TitanMenuScreen extends Screen {
         renderBackground(context, mouseX, mouseY, delta);
         int center = width / 2;
         int top = Math.max(8, height / 2 - 155);
-        context.drawCenteredTextWithShadow(textRenderer, "TITAN • VR CONTROL", center, top, 0xFFFFFF);
+        int left = center - 230;
+        int right = center + 230;
+
+        // Vivecraft presents this Minecraft screen as a floating panel in VR.
+        context.fill(left, top - 34, right, top + 248, 0xE5101726);
+        context.fill(left, top - 34, right, top - 32, 0xFF91B8FF);
+        context.fill(left, top + 246, right, top + 248, 0xFF91B8FF);
+        context.fill(left, top - 34, left + 2, top + 248, 0xFF91B8FF);
+        context.fill(right - 2, top - 34, right, top + 248, 0xFF91B8FF);
+
+        context.drawCenteredTextWithShadow(textRenderer, "TITAN • VR CONTROL", center, top - 27, 0xFFFFFF);
+        context.drawCenteredTextWithShadow(textRenderer,
+                "Сведи руки и нажми любой триггер — закрыть можно тем же жестом",
+                center, top + 13, 0xA8D8FF);
         context.drawCenteredTextWithShadow(textRenderer,
                 switch (TitanClientSettings.getGameMode()) {
                     case "normal" -> "Обычный режим: способности титана выключены";
-                    case "classic" -> "Триггер: схватить рядом стоящего игрока / ударить";
-                    default -> "Взмах вниз / вбок / выпад вперёд — техники";
-                }, center, top + 13, 0xB8C8FF);
-        context.drawCenteredTextWithShadow(textRenderer, "PICO: на снайперке нажми стик (действие Sprint) — прицел 2.5×", center, top + 26, 0xA8D8FF);
+                    case "classic" -> "Режим Titan Classic";
+                    default -> "Режим Titan Techniques";
+                }, center, top + 26, 0xB8C8FF);
         context.drawCenteredTextWithShadow(textRenderer, "Аура игроков видна только на твоём клиенте", center, top + 38, 0xC8B8FF);
         context.drawCenteredTextWithShadow(textRenderer, "Щит: выкл. → весь урон → булава обычных игроков", center, top + 50, 0xA8E8C8);
-        context.drawCenteredTextWithShadow(textRenderer, "Полёт: движение стиком Vivecraft/PICO", center, top + 62, 0xA8D8FF);
+        context.drawCenteredTextWithShadow(textRenderer, "Полёт: управление через Vivecraft/PICO bindings", center, top + 62, 0xA8D8FF);
         super.render(context, mouseX, mouseY, delta);
     }
 
