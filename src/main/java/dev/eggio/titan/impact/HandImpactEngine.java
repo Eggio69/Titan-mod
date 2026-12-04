@@ -255,33 +255,15 @@ public final class HandImpactEngine {
     private static void launchAlongGesture(ServerPlayerEntity source, Vec3d start, Vec3d end,
                                             Vec3d direction, double speed, TitanConfig config,
                                             boolean vertical) {
-        ServerWorld world = (ServerWorld) source.getEntityWorld();
-        // A technique is a travelling slash wave, not an instant particle-only hit.
-        Vec3d forward = source.getRotationVec(1.0F).normalize();
+        Vec3d forward = direction.normalize();
+        if (forward.lengthSquared() < 0.5) forward = source.getRotationVec(1.0F).normalize();
         double scale = Math.max(0.5, Math.min(8.0, config.avatarScale));
+        double range = 26.0 + scale * 5.0;
+        double radius = 1.15 + scale * 0.08;
+        double damage = Math.min(24.0, 5.0 + scale * 1.4);
+        double projectileSpeed = Math.max(1.1, Math.min(2.4, 1.1 + speed * 0.025));
         SLASH_WAVES.computeIfAbsent(source.getUuid(), ignored -> new java.util.ArrayList<>())
-                .add(new SlashWave(start, forward, vertical, 26.0 + scale * 5.0,
-                        1.15 + scale * 0.08, Math.min(24.0, 5.0 + scale * 1.4), 1.45));
-        for (int i = 0; i <= samples; i++) {
-            Vec3d point = start.lerp(end, i / (double) samples);
-            Box area = new Box(point.x - hitRadius, point.y - hitRadius, point.z - hitRadius,
-                    point.x + hitRadius, point.y + hitRadius, point.z + hitRadius);
-            for (ServerPlayerEntity target : world.getEntitiesByClass(ServerPlayerEntity.class, area,
-                    candidate -> candidate != source && candidate.isAlive() && !candidate.isSpectator())) {
-                Vec3d push = direction.multiply(config.knockbackStrength * (0.55 + intensity * 0.8));
-                target.addVelocity(push.x, vertical ? Math.max(0.9, config.verticalKnockback * 2.0) : push.y,
-                        push.z);
-            }
-            if (config.breakBlocks) {
-                BlockPos pos = BlockPos.ofFloored(point);
-                BlockState state = world.getBlockState(pos);
-                if (!state.isAir() && state.getHardness(world, pos) >= 0
-                        && (!config.protectBlockEntities || !state.hasBlockEntity())
-                        && world.getWorldBorder().contains(pos)) {
-                    world.breakBlock(pos, true, source);
-                }
-            }
-        }
+                .add(new SlashWave(start, forward, vertical, range, radius, damage, projectileSpeed));
     }
 
     private static void updateHammerHand(ServerPlayerEntity player, Vec3d from, Vec3d to,
