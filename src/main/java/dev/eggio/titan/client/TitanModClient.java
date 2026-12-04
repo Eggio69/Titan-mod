@@ -2,7 +2,11 @@ package dev.eggio.titan.client;
 
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.screen.GameMenuScreen;
+import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.text.Text;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.particle.ParticleTypes;
@@ -12,7 +16,6 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 
-import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 
 /**
@@ -36,6 +39,15 @@ public final class TitanModClient implements ClientModInitializer {
         TitanClientSettings.load();
         TitanMod.LOGGER.info("Titan client initialized; VR menu input listener registered.");
         ClientTickEvents.END_CLIENT_TICK.register(TitanModClient::tickMenuGesture);
+        // Reliable non-gesture entry point: add a normal clickable button to the pause menu.
+        ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
+            if (screen instanceof GameMenuScreen) {
+                screen.addDrawableChild(ButtonWidget.builder(Text.literal("Titan Menu"), button ->
+                                client.setScreen(new TitanMenuScreen()))
+                        .dimensions(Math.max(4, scaledWidth - 112), 8, 108, 20)
+                        .build());
+            }
+        });
     }
 
     private static void tickMenuGesture(MinecraftClient client) {
