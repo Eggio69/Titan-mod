@@ -6,6 +6,8 @@ import dev.eggio.titan.vr.VrPoseReader;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.command.permission.Permission;
+import net.minecraft.command.permission.PermissionLevel;
 
 public final class TitanServer {
     private TitanServer() {
@@ -25,7 +27,7 @@ public final class TitanServer {
         }
 
         for (ServerPlayerEntity player : server.getPlayerManager().getPlayerList()) {
-            if (server.getPermissionLevel(player.getGameProfile()) < config.permissionLevel) {
+            if (!player.getPermissions().hasPermission(new Permission.Level(PermissionLevel.fromLevel(config.permissionLevel)))) {
                 HandImpactEngine.forget(player.getUuid());
                 continue;
             }
