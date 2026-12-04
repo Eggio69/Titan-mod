@@ -44,17 +44,36 @@ public final class TitanMenuScreen extends Screen {
                     TitanClientSettings.setPlayerHighlightsEnabled(!TitanClientSettings.arePlayerHighlightsEnabled());
                     clearAndInit();
                 }).dimensions(center - 105, top + 110, 210, 20).build());
+        String shieldMode = currentShieldModeLabel();
+        addDrawableChild(ButtonWidget.builder(Text.literal("Щит: " + shieldMode), b -> {
+            String next = switch (TitanClientSettings.getShieldMode()) {
+                case "off" -> "all";
+                case "all" -> "hammer";
+                default -> "off";
+            };
+            TitanClientSettings.setShieldMode(next);
+            sendCommand("titan shield " + next);
+            clearAndInit();
+        }).dimensions(center - 105, top + 137, 210, 20).build());
         addDrawableChild(ButtonWidget.builder(Text.literal("Подсказки"), b -> {
             if (client != null) client.setScreen(new TitanTutorialScreen());
-        }).dimensions(center - 105, top + 137, 100, 20).build());
+        }).dimensions(center - 105, top + 162, 100, 20).build());
         addDrawableChild(ButtonWidget.builder(Text.literal(
                         TitanClientSettings.areHintsEnabled() ? "Скрыть подсказки" : "Включить подсказки"),
                 b -> {
                     TitanClientSettings.setHintsEnabled(!TitanClientSettings.areHintsEnabled());
                     clearAndInit();
-                }).dimensions(center + 5, top + 137, 100, 20).build());
+                }).dimensions(center + 5, top + 162, 100, 20).build());
         addDrawableChild(ButtonWidget.builder(Text.literal("Закрыть"), b -> close())
-                .dimensions(center - 45, top + 162, 90, 20).build());
+                .dimensions(center - 45, top + 187, 90, 20).build());
+    }
+
+    private String currentShieldModeLabel() {
+        return switch (TitanClientSettings.getShieldMode()) {
+            case "all" -> "От всего урона";
+            case "hammer" -> "От молота Titan";
+            default -> "Выключен";
+        };
     }
 
     private Text abilityLabel(int index) {
@@ -91,6 +110,7 @@ public final class TitanMenuScreen extends Screen {
                 TitanClientSettings.getGameMode().equals("classic") ? "Триггер: схватить рядом стоящего игрока / ударить" : "Взмах вниз / вбок / выпад вперёд — техники", center, top + 13, 0xB8C8FF);
         context.drawCenteredTextWithShadow(textRenderer, "PICO: на снайперке нажми стик (действие Sprint) — прицел 2.5×", center, top + 26, 0xA8D8FF);
         context.drawCenteredTextWithShadow(textRenderer, "Аура игроков видна только на твоём клиенте", center, top + 38, 0xC8B8FF);
+        context.drawCenteredTextWithShadow(textRenderer, "Щит переключается: выкл. → весь урон → молот Titan", center, top + 50, 0xA8E8C8);
         super.render(context, mouseX, mouseY, delta);
     }
 
