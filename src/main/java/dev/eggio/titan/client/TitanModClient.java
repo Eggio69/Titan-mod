@@ -4,7 +4,6 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.util.math.Vec3d;
-import org.vivecraft.api.data.VRBodyPart;
 import org.vivecraft.api.data.VRPose;
 import org.vivecraft.client_vr.VRState;
 import org.vivecraft.client_vr.provider.ControllerType;
@@ -48,12 +47,12 @@ public final class TitanModClient implements ClientModInitializer {
                     .getWorldRenderPose(client.player);
             if (pose == null) return;
 
-            var left = pose.getBodyPartData(VRBodyPart.LEFT_HAND);
-            var right = pose.getBodyPartData(VRBodyPart.RIGHT_HAND);
-            if (left == null || right == null) return;
+            var offHand = pose.getOffHand();
+            var mainHand = pose.getMainHand();
+            if (offHand == null || mainHand == null) return;
 
-            Vec3d leftPos = left.getPos();
-            Vec3d rightPos = right.getPos();
+            Vec3d leftPos = (pose.isLeftHanded() ? mainHand : offHand).getPos();
+            Vec3d rightPos = (pose.isLeftHanded() ? offHand : mainHand).getPos();
             boolean handsTouch = leftPos.distanceTo(rightPos) <= MENU_TOUCH_DISTANCE;
 
             // Vivecraft actions are controller-profile agnostic: SteamVR maps Pico inputs
