@@ -92,7 +92,7 @@ public final class TitanClientSettings {
 
     public static String getShieldMode() { return shieldMode; }
     public static void setShieldMode(String value) {
-        if (java.util.Set.of("off", "all", "hammer").contains(value)) {
+        if (java.util.Set.of("off", "all", "mace").contains(value)) {
             shieldMode = value;
             save();
         }
