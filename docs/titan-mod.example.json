@@ -1,0 +1,16 @@
+{
+  "enabled": true,
+  "permissionLevel": 2,
+  "avatarScale": 3.0,
+  "headScale": 3.0,
+  "handScale": 1.35,
+  "blockRadius": 2,
+  "impactThreshold": 0.82,
+  "knockbackStrength": 2.4,
+  "verticalKnockback": 0.45,
+  "impactCooldownTicks": 12,
+  "breakBlocks": true,
+  "launchPlayers": true,
+  "protectBlockEntities": true,
+  "requireLineOfSight": false
+}
