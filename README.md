@@ -75,4 +75,4 @@ gradle build --stacktrace
 
 
 ### VR transition crash troubleshooting
-Titan's optional Vivecraft renderer mixins are disabled in this build to avoid version-sensitive renderer injections. VR pose/input integration remains optional and reflective. If a VR transition still crashes, provide `logs/latest.log` or the crash report so the exact cause can be diagnosed.
+Titan's Vivecraft renderer mixins are enabled as soft-targeted optional mixins (`@Pseudo`, string targets, `require=0`) for the custom head and separate hands. They do not directly link Vivecraft classes. The latest user log shows the VR main-menu crash is instead triggered by Debugify's `scaleNearClipDistance` injection: it dereferences the local player while Vivecraft is rendering the menu room, where no player exists. Temporarily remove/disable Debugify and retest VR; do not remove Titan's head/hand mixins for this test. If the crash remains, provide a fresh `latest.log` and crash report.
