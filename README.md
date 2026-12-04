@@ -9,12 +9,13 @@ Admin-only giant VR avatars for Minecraft **1.21.11 Fabric**, integrated with **
 - JSON configuration is created at `config/titan-mod.json`.
 - OP-only commands: `/titan reload`, `/titan enable`, `/titan scale`, `/titan headscale`, `/titan handscale`, `/titan radius`, `/titan force`, `/titan threshold`, `/titan breakblocks`, `/titan launchplayers`, `/titan protectblockentities`.
 - Server-side hand movement detection with independent left/right cooldowns.
+- Client mixins extend Vivecraft's VR player model: the head and hat are scaled to 3x, and the two separate controller-tracked arm model parts are scaled to 1.35x.
 - Configurable player knockback and spherical block-breaking radius.
 - Unbreakable blocks, world-border checks and block entities are filtered by default.
 
 ## Important status note
 
-This is still an early development build. The current source passed GitHub Actions build run #29 (Gradle build step succeeded), but it has not yet been tested in a live Minecraft server. The giant head and two-hand **visual renderer has not been implemented yet**. Scale settings are stored and command-editable but are not yet connected to a renderer.
+This is still an early development build. The client now modifies Vivecraft's VR player model to enlarge the head and scale its separate arm model parts. The arms use Vivecraft's own controller-pose rendering; the split-arm model must be selected by Vivecraft. The current client defaults are fixed at 3.0x head and 1.35x arms; server commands are not yet synchronized to those client-side values. Build run #36 compiled and uploaded the JAR, but the mod has not yet been tested in-game.
 
 ## Documents
 
@@ -36,7 +37,7 @@ Run:
 gradle build --stacktrace
 ```
 
-The CI workflow runs the same build on pushes and pull requests. Successful runs upload the JAR as the `titan-mod-1.21.11-fabric` artifact for 14 days.
+The CI workflow runs the same build on pushes and pull requests. Successful runs upload the JAR as the `titan-mod-1.21.11-fabric` artifact for 14 days. Build run [#36](https://github.com/Eggio69/Titan-mod/actions/runs/47314643634) contains the first client-model mixin build.
 
 ## Architecture
 
