@@ -19,7 +19,7 @@ public final class TitanMenuScreen extends Screen {
     @Override
     protected void init() {
         int center = width / 2;
-        int top = Math.max(12, height / 2 - 145);
+        int top = Math.max(8, height / 2 - 155);
         addDrawableChild(ButtonWidget.builder(Text.literal("Режим: " + (TitanClientSettings.getGameMode().equals("classic") ? "Обычный" : "Техники")),
                 b -> {
                     String mode = TitanClientSettings.getGameMode().equals("classic") ? "sukuna" : "classic";
@@ -38,17 +38,23 @@ public final class TitanMenuScreen extends Screen {
             addDrawableChild(ButtonWidget.builder(abilityLabel(index), b -> chooseAbility(ability))
                     .dimensions(center - 215 + (i % 2) * 220, top + 27 + (i / 2) * 22, 210, 20).build());
         }
+        addDrawableChild(ButtonWidget.builder(Text.literal(
+                        TitanClientSettings.arePlayerHighlightsEnabled() ? "Аура игроков: ВКЛ" : "Аура игроков: ВЫКЛ"),
+                b -> {
+                    TitanClientSettings.setPlayerHighlightsEnabled(!TitanClientSettings.arePlayerHighlightsEnabled());
+                    clearAndInit();
+                }).dimensions(center - 105, top + 110, 210, 20).build());
         addDrawableChild(ButtonWidget.builder(Text.literal("Подсказки"), b -> {
             if (client != null) client.setScreen(new TitanTutorialScreen());
-        }).dimensions(center - 105, top + 190, 100, 20).build());
+        }).dimensions(center - 105, top + 137, 100, 20).build());
         addDrawableChild(ButtonWidget.builder(Text.literal(
                         TitanClientSettings.areHintsEnabled() ? "Скрыть подсказки" : "Включить подсказки"),
                 b -> {
                     TitanClientSettings.setHintsEnabled(!TitanClientSettings.areHintsEnabled());
                     clearAndInit();
-                }).dimensions(center + 5, top + 190, 100, 20).build());
+                }).dimensions(center + 5, top + 137, 100, 20).build());
         addDrawableChild(ButtonWidget.builder(Text.literal("Закрыть"), b -> close())
-                .dimensions(center - 45, top + 215, 90, 20).build());
+                .dimensions(center - 45, top + 162, 90, 20).build());
     }
 
     private Text abilityLabel(int index) {
@@ -79,10 +85,12 @@ public final class TitanMenuScreen extends Screen {
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         renderBackground(context, mouseX, mouseY, delta);
         int center = width / 2;
-        int top = Math.max(10, height / 2 - 150);
+        int top = Math.max(8, height / 2 - 155);
         context.drawCenteredTextWithShadow(textRenderer, "TITAN • VR CONTROL", center, top, 0xFFFFFF);
         context.drawCenteredTextWithShadow(textRenderer,
                 TitanClientSettings.getGameMode().equals("classic") ? "Триггер: схватить рядом стоящего игрока / ударить" : "Взмах вниз / вбок / выпад вперёд — техники", center, top + 13, 0xB8C8FF);
+        context.drawCenteredTextWithShadow(textRenderer, "PICO: на снайперке нажми стик (действие Sprint) — прицел 2.5×", center, top + 26, 0xA8D8FF);
+        context.drawCenteredTextWithShadow(textRenderer, "Аура игроков видна только на твоём клиенте", center, top + 38, 0xC8B8FF);
         super.render(context, mouseX, mouseY, delta);
     }
 
