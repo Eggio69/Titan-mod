@@ -30,6 +30,7 @@ The giant head and controller-tracked hands remain client-rendered model parts. 
 - Optional reflective Vivecraft server API adapter: absence or API linkage failure returns no VR pose instead of crashing server startup.
 - OP-only commands: `/titan reload`, `/titan enable`, `/titan scale`, `/titan headscale`, `/titan handscale`, `/titan radius`, `/titan force`, `/titan threshold`, `/titan ability`, `/titan breakblocks`, `/titan launchplayers`, `/titan protectblockentities`.
 - Independent left/right hand trajectory detection and cooldowns.
+- Hammer requires a raised/active wind-up followed by a fast downward swing; faster swings increase impact strength.
 - Classic mode: grab, move and throw nearby players, or punch them.
 - Sukuna mode: Cleave, Dismantle, Spiderweb and World Cut gesture attacks.
 - Additional server ability IDs: shockwave, pull, burst, slam, repulse, drill, quake and crush.
