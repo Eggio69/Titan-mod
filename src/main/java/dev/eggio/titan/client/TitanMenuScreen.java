@@ -8,9 +8,9 @@ import net.minecraft.text.Text;
 
 /** Compact VR control screen with selectable abilities and avatar size controls. */
 public final class TitanMenuScreen extends Screen {
-    private static final String[] ABILITIES = {"cleave", "dismantle", "spiderweb", "world_cut"};
+    private static final String[] ABILITIES = {"cleave", "dismantle", "spiderweb", "world_cut", "sniper", "hammer"};
     private static final String[] LABELS = {
-            "Клив — взмах вниз", "Разделение — взмах вбок", "Паучья сеть — резкий взмах", "Разрез мира — выпад вперёд"
+            "Клив — взмах вниз", "Разделение — взмах вбок", "Паучья сеть — резкий взмах", "Разрез мира — выпад вперёд", "Снайперская винтовка — нажать триггер", "Тяжёлый молот — удар вниз"
     };
     private double scale = TitanClientSettings.getHeadScale();
 
@@ -40,15 +40,15 @@ public final class TitanMenuScreen extends Screen {
         }
         addDrawableChild(ButtonWidget.builder(Text.literal("Подсказки"), b -> {
             if (client != null) client.setScreen(new TitanTutorialScreen());
-        }).dimensions(center - 105, top + 163, 100, 20).build());
+        }).dimensions(center - 105, top + 190, 100, 20).build());
         addDrawableChild(ButtonWidget.builder(Text.literal(
                         TitanClientSettings.areHintsEnabled() ? "Скрыть подсказки" : "Включить подсказки"),
                 b -> {
                     TitanClientSettings.setHintsEnabled(!TitanClientSettings.areHintsEnabled());
                     clearAndInit();
-                }).dimensions(center + 5, top + 163, 100, 20).build());
+                }).dimensions(center + 5, top + 190, 100, 20).build());
         addDrawableChild(ButtonWidget.builder(Text.literal("Закрыть"), b -> close())
-                .dimensions(center - 45, top + 188, 90, 20).build());
+                .dimensions(center - 45, top + 215, 90, 20).build());
     }
 
     private Text abilityLabel(int index) {
