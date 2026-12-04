@@ -384,11 +384,13 @@ public final class HandImpactEngine {
             wave.age++;
             world.spawnParticles(net.minecraft.particle.ParticleTypes.END_ROD,
                     next.x, next.y, next.z, 3, 0.035, 0.035, 0.035, 0.005);
-            Vec3d side = wave.direction.crossProduct(new Vec3d(0, 1, 0));
+            Vec3d side = wave.vertical
+                    ? new Vec3d(0, 1, 0)
+                    : wave.direction.crossProduct(new Vec3d(0, 1, 0));
             if (side.lengthSquared() < 0.001) side = new Vec3d(1, 0, 0);
             side = side.normalize();
-            for (int i = -2; i <= 2; i++) {
-                Vec3d p = next.add(side.multiply(i * wave.radius * 0.42));
+            for (int i = -3; i <= 3; i++) {
+                Vec3d p = next.add(side.multiply(i * wave.radius * 0.38));
                 world.spawnParticles(net.minecraft.particle.ParticleTypes.CRIT,
                         p.x, p.y, p.z, 1, 0, 0, 0, 0);
             }
@@ -404,43 +406,6 @@ public final class HandImpactEngine {
             return wave.travelled >= wave.range || wave.age > 100;
         });
         if (waves.isEmpty()) SLASH_WAVES.remove(source.getUuid());
-    }
-
-    private static void legacyFireSniperUnused(ServerPlayerEntity source, Vec3d origin, Vec3d aim,
-                                   TitanConfig config) {
-        ServerWorld world = (ServerWorld) source.getEntityWorld();
-        double scale = Math.max(0.5, Math.min(8.0, config.avatarScale));
-        double range = Math.min(160.0, 24.0 * scale);
-        double hitRadius = Math.max(0.18, 0.12 * scale);
-        double damage = Math.min(40.0, 5.0 * scale);
-        Vec3d direction = aim.normalize();
-        if (direction.lengthSquared() < 0.5) direction = source.getRotationVec(1.0F);
-        Vec3d end = origin.add(direction.multiply(range));
-        Box search = new Box(origin, end).expand(hitRadius + 1.0);
-        ServerPlayerEntity target = null;
-        double bestAlong = Double.MAX_VALUE;
-        for (ServerPlayerEntity candidate : world.getEntitiesByClass(ServerPlayerEntity.class, search,
-                p -> p != source && p.isAlive() && !p.isSpectator())) {
-            Vec3d toTarget = candidate.getEntityPos().add(0, candidate.getHeight() * 0.5, 0).subtract(origin);
-            double along = toTarget.dotProduct(direction);
-            if (along < 0 || along > range || along >= bestAlong) continue;
-            double distance = toTarget.subtract(direction.multiply(along)).length();
-            if (distance <= hitRadius + candidate.getWidth() * 0.35) {
-                target = candidate;
-                bestAlong = along;
-            }
-        }
-        if (target != null) {
-            target.damage(world, world.getDamageSources().playerAttack(source), (float) damage);
-            Vec3d push = direction.multiply(Math.min(2.2, 0.35 + scale * 0.18));
-            target.addVelocity(push.x, Math.max(0.08, push.y + 0.08), push.z);
-            world.spawnParticles(net.minecraft.particle.ParticleTypes.CRIT,
-                    target.getX(), target.getY() + target.getHeight() * 0.5, target.getZ(),
-                    12, 0.18, 0.18, 0.18, 0.02);
-        } else {
-            world.spawnParticles(net.minecraft.particle.ParticleTypes.END_ROD,
-                    end.x, end.y, end.z, 3, 0.04, 0.04, 0.04, 0.0);
-        }
     }
 
     private static void hammerImpact(ServerPlayerEntity source, Vec3d center, Vec3d direction,
