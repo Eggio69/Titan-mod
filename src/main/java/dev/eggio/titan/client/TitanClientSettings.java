@@ -29,7 +29,7 @@ public final class TitanClientSettings {
                 p.load(in);
                 avatarScale = clamp(Float.parseFloat(p.getProperty("avatarScale", "3.0")));
                 setActiveAbility(p.getProperty("activeAbility", "cleave"));
-                setGameMode(p.getProperty("gameMode", "normal"));
+                setGameMode("normal");
                 hintsEnabled = Boolean.parseBoolean(p.getProperty("hintsEnabled", "true"));
                 tutorialCompleted = Boolean.parseBoolean(p.getProperty("tutorialCompleted", "false"));
                 playerHighlights = Boolean.parseBoolean(p.getProperty("playerHighlights", "false"));
