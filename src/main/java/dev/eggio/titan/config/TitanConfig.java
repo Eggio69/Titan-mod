@@ -79,7 +79,7 @@ public final class TitanConfig {
         knockbackStrength = clamp(knockbackStrength, 0.0, 8.0);
         verticalKnockback = clamp(verticalKnockback, 0.0, 3.0);
         impactCooldownTicks = clamp(impactCooldownTicks, 1, 200);
-        if (!java.util.Set.of("shockwave", "pull", "burst", "slam", "repulse", "drill", "quake", "crush", "cleave", "dismantle", "spiderweb", "world_cut").contains(activeAbility)) activeAbility = "cleave";
+        if (!java.util.Set.of("shockwave", "pull", "burst", "slam", "repulse", "drill", "quake", "crush", "cleave", "dismantle", "spiderweb", "world_cut", "sniper", "hammer").contains(activeAbility)) activeAbility = "cleave";
         if (!java.util.Set.of("classic", "sukuna").contains(gameMode)) gameMode = "sukuna";
     }
 
