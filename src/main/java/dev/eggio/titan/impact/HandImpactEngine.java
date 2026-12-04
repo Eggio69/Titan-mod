@@ -9,6 +9,7 @@ import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.RaycastContext;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -27,6 +28,7 @@ public final class HandImpactEngine {
     private static final Map<UUID, String> PLAYER_MODES = new HashMap<>();
     private static final Map<UUID, String> PLAYER_ABILITIES = new HashMap<>();
     private static final Map<UUID, String> SHIELD_MODES = new HashMap<>();
+    private static final Map<UUID, java.util.List<SlashWave>> SLASH_WAVES = new HashMap<>();
 
     private HandImpactEngine() {
     }
@@ -41,6 +43,7 @@ public final class HandImpactEngine {
         HandSample previous = LAST_SAMPLES.put(id,
                 new HandSample(pose.leftHandPosition(), pose.rightHandPosition()));
         if (previous == null) return;
+        advanceWaves(player, config);
 
         String activeMode = PLAYER_MODES.getOrDefault(id, "normal");
         if ("normal".equals(activeMode)) return;
@@ -83,12 +86,15 @@ public final class HandImpactEngine {
         Vec3d rightDelta = pose.rightHandPosition().subtract(previous.right());
         double leftSpeed = leftDelta.length() * 20.0;
         double rightSpeed = rightDelta.length() * 20.0;
+        // Vive tracking noise commonly produces small per-tick deltas. Require
+        // a deliberate displacement and speed before any technique can fire.
+        double requiredSpeed = Math.max(config.impactThreshold, 5.0);
 
-        if (leftSpeed >= config.impactThreshold && cooldown.left == 0) {
+        if (leftDelta.length() >= 0.22 && leftSpeed >= requiredSpeed && cooldown.left == 0) {
             performGesture(player, previous.left(), pose.leftHandPosition(), leftDelta, leftSpeed, config);
             cooldown.left = config.impactCooldownTicks;
         }
-        if (rightSpeed >= config.impactThreshold && cooldown.right == 0) {
+        if (rightDelta.length() >= 0.22 && rightSpeed >= requiredSpeed && cooldown.right == 0) {
             performGesture(player, previous.right(), pose.rightHandPosition(), rightDelta, rightSpeed, config);
             cooldown.right = config.impactCooldownTicks;
         }
@@ -100,6 +106,7 @@ public final class HandImpactEngine {
         if (java.util.Set.of("shockwave", "pull", "burst", "slam", "repulse", "drill", "quake", "crush",
                 "cleave", "dismantle", "spiderweb", "world_cut", "sniper", "hammer").contains(ability)) {
             PLAYER_ABILITIES.put(player.getUuid(), ability);
+            PLAYER_MODES.put(player.getUuid(), "sukuna");
         }
     }
 
@@ -201,6 +208,7 @@ public final class HandImpactEngine {
         LAST_SAMPLES.remove(player);
         COOLDOWNS.remove(player);
         HAMMER_SWINGS.remove(player);
+        SLASH_WAVES.remove(player);
     }
 
     /**
@@ -248,10 +256,12 @@ public final class HandImpactEngine {
                                             Vec3d direction, double speed, TitanConfig config,
                                             boolean vertical) {
         ServerWorld world = (ServerWorld) source.getEntityWorld();
-        double intensity = Math.min(1.0, speed / Math.max(0.01, config.impactThreshold * 2.0));
-        int samples = Math.max(1, (int) Math.ceil(start.distanceTo(end) * 3.0));
-        double hitRadius = 0.85;
-        spawnSlashVisual(world, start, end, vertical);
+        // A technique is a travelling slash wave, not an instant particle-only hit.
+        Vec3d forward = source.getRotationVec(1.0F).normalize();
+        double scale = Math.max(0.5, Math.min(8.0, config.avatarScale));
+        SLASH_WAVES.computeIfAbsent(source.getUuid(), ignored -> new java.util.ArrayList<>())
+                .add(new SlashWave(start, forward, vertical, 26.0 + scale * 5.0,
+                        1.15 + scale * 0.08, Math.min(24.0, 5.0 + scale * 1.4), 1.45));
         for (int i = 0; i <= samples; i++) {
             Vec3d point = start.lerp(end, i / (double) samples);
             Box area = new Box(point.x - hitRadius, point.y - hitRadius, point.z - hitRadius,
@@ -280,17 +290,17 @@ public final class HandImpactEngine {
                                           double windupHeight) {
         Vec3d delta = to.subtract(from);
         double speed = delta.length() * 20.0;
-        double minSwingSpeed = Math.max(config.impactThreshold, 2.2);
-        boolean raised = to.y > player.getY() + windupHeight;
-        boolean activelyRaising = delta.y > 0.075;
+        double minSwingSpeed = Math.max(config.impactThreshold, 5.0);
+        // Arm only after the hand is clearly above shoulder/head level. Small
+        // upward tracking jitter must never arm the hammer.
+        boolean raised = to.y > player.getY() + Math.max(1.0, windupHeight);
         boolean armed = left ? swing.leftArmed : swing.rightArmed;
-
-        if (raised || activelyRaising) armed = true;
+        if (raised) armed = true;
 
         double downwardRatio = delta.lengthSquared() < 1.0E-6
                 ? 0.0 : -delta.y / delta.length();
-        boolean decisiveDownSwing = delta.y < -0.075
-                && downwardRatio >= 0.52 && speed >= minSwingSpeed;
+        boolean decisiveDownSwing = delta.y < -0.22 && delta.length() >= 0.25
+                && downwardRatio >= 0.70 && speed >= minSwingSpeed;
 
         int handCooldown = left ? cooldown.left : cooldown.right;
         if (armed && decisiveDownSwing && handCooldown == 0) {
@@ -351,6 +361,52 @@ public final class HandImpactEngine {
 
 
     private static void fireSniper(ServerPlayerEntity source, Vec3d origin, Vec3d aim,
+                                   TitanConfig config) {
+        Vec3d direction = aim.normalize();
+        if (direction.lengthSquared() < 0.5) direction = source.getRotationVec(1.0F);
+        double scale = Math.max(0.5, Math.min(8.0, config.avatarScale));
+        SLASH_WAVES.computeIfAbsent(source.getUuid(), ignored -> new java.util.ArrayList<>())
+                .add(new SlashWave(origin, direction, false, Math.min(160.0, 60.0 + 14.0 * scale),
+                        Math.max(0.16, 0.12 * scale), Math.min(40.0, 7.0 * scale), 3.6));
+    }
+
+    private static void advanceWaves(ServerPlayerEntity source, TitanConfig config) {
+        java.util.List<SlashWave> waves = SLASH_WAVES.get(source.getUuid());
+        if (waves == null || waves.isEmpty()) return;
+        ServerWorld world = (ServerWorld) source.getEntityWorld();
+        waves.removeIf(wave -> {
+            Vec3d next = wave.position.add(wave.direction.multiply(wave.speed));
+            var hit = world.raycast(new RaycastContext(wave.position, next,
+                    RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, source));
+            if (hit.getType() == net.minecraft.util.hit.HitResult.Type.BLOCK) return true;
+            wave.position = next;
+            wave.travelled += wave.speed;
+            wave.age++;
+            world.spawnParticles(net.minecraft.particle.ParticleTypes.END_ROD,
+                    next.x, next.y, next.z, 3, 0.035, 0.035, 0.035, 0.005);
+            Vec3d side = wave.direction.crossProduct(new Vec3d(0, 1, 0));
+            if (side.lengthSquared() < 0.001) side = new Vec3d(1, 0, 0);
+            side = side.normalize();
+            for (int i = -2; i <= 2; i++) {
+                Vec3d p = next.add(side.multiply(i * wave.radius * 0.42));
+                world.spawnParticles(net.minecraft.particle.ParticleTypes.CRIT,
+                        p.x, p.y, p.z, 1, 0, 0, 0, 0);
+            }
+            Box hitBox = new Box(next.x - wave.radius, next.y - wave.radius, next.z - wave.radius,
+                    next.x + wave.radius, next.y + wave.radius, next.z + wave.radius);
+            for (ServerPlayerEntity target : world.getEntitiesByClass(ServerPlayerEntity.class, hitBox,
+                    p -> p != source && p.isAlive() && !p.isSpectator() && !wave.hit.contains(p.getUuid()))) {
+                wave.hit.add(target.getUuid());
+                target.damage(world, world.getDamageSources().playerAttack(source), (float) wave.damage);
+                Vec3d impulse = wave.direction.multiply(Math.min(2.8, 0.8 + wave.damage * 0.055));
+                target.addVelocity(impulse.x, Math.max(0.12, impulse.y + 0.12), impulse.z);
+            }
+            return wave.travelled >= wave.range || wave.age > 100;
+        });
+        if (waves.isEmpty()) SLASH_WAVES.remove(source.getUuid());
+    }
+
+    private static void legacyFireSniperUnused(ServerPlayerEntity source, Vec3d origin, Vec3d aim,
                                    TitanConfig config) {
         ServerWorld world = (ServerWorld) source.getEntityWorld();
         double scale = Math.max(0.5, Math.min(8.0, config.avatarScale));
@@ -462,6 +518,29 @@ public final class HandImpactEngine {
                     world.breakBlock(pos, true, source);
                 }
             }
+        }
+    }
+
+    private static final class SlashWave {
+        private Vec3d position;
+        private final Vec3d direction;
+        private final boolean vertical;
+        private final double range;
+        private final double radius;
+        private final double damage;
+        private final double speed;
+        private double travelled;
+        private int age;
+        private final java.util.Set<UUID> hit = new java.util.HashSet<>();
+        private SlashWave(Vec3d position, Vec3d direction, boolean vertical, double range,
+                          double radius, double damage, double speed) {
+            this.position = position;
+            this.direction = direction.normalize();
+            this.vertical = vertical;
+            this.range = range;
+            this.radius = radius;
+            this.damage = damage;
+            this.speed = speed;
         }
     }
 
