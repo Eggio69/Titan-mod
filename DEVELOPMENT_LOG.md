@@ -127,3 +127,11 @@
 - Проверки: изменения отправлены в GitHub; CI для этого этапа ожидает запуска. Реальный вход в одиночный мир и VR-жест ещё не проверены.
 
 - Сборка по запросу пользователя после реализации этапа 24: запрошен новый CI build; ожидается проверка компиляции и артефакта.
+
+
+## Stage 25 — VR transition crash isolation
+- User reports that Minecraft crashes when switching into VR mode.
+- Inspected the client mixins: Titan directly targets Vivecraft renderer classes and casts render state to Vivecraft's extension interface. These are the highest-risk integration points during VR renderer activation, especially across Vivecraft API/version differences.
+- Disabled Titan's optional Vivecraft renderer mixins in the mixin config. The reflective VR pose/input integration remains, with failures guarded by exception handling.
+- This is a crash-isolation fix, not a confirmed root-cause diagnosis: the user's crash report/latest.log is still needed to identify the exact exception.
+- CI build and in-game VR transition test are pending.
