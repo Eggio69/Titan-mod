@@ -3,7 +3,7 @@
   "id": "titan_mod",
   "version": "${version}",
   "name": "Titan Mod",
-  "description": "Admin-only giant VR avatars and world interactions for Vivecraft.",
+  "description": "Server-authoritative giant VR gameplay with optional client visuals for Vivecraft.",
   "authors": [
     "Eggio69"
   ],
@@ -21,12 +21,14 @@
       "dev.eggio.titan.client.TitanModClient"
     ]
   },
+  "suggests": {
+    "vivecraft": "*"
+  },
   "depends": {
     "fabricloader": ">=0.19.3",
     "minecraft": "~1.21.11",
     "java": ">=21",
-    "fabric-api": "*",
-    "vivecraft": "*"
+    "fabric-api": "*"
   },
   "mixins": [
     "titan_mod.client.mixins.json"
