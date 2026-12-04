@@ -97,7 +97,7 @@ public final class HandImpactEngine {
             int radius = config.blockRadius;
             if ("burst".equals(ability)) radius = Math.min(8, Math.max(1, config.blockRadius * 2));
             if ("quake".equals(ability)) radius = Math.min(8, config.blockRadius + 1);
-            if ("drill".equals(ability)) radius = Math.min(8, Math.max(1, config.blockRadius));
+            if ("drill".equals(ability)) radius = 1;
             if ("pull".equals(ability) || "repulse".equals(ability) || "crush".equals(ability)) radius = 0;
             breakBlocks(world, source, center, radius, config.protectBlockEntities);
         }
