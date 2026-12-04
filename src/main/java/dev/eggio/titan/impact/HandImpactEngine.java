@@ -60,7 +60,7 @@ public final class HandImpactEngine {
 
     private static void applyImpact(ServerPlayerEntity source, Vec3d center,
                                     double handSpeed, TitanConfig config) {
-        ServerWorld world = source.getServerWorld();
+        ServerWorld world = (ServerWorld) source.getEntityWorld();
         double intensity = Math.min(1.0, handSpeed / Math.max(0.01, config.impactThreshold * 2.0));
         double strength = config.knockbackStrength * intensity;
 
@@ -71,7 +71,7 @@ public final class HandImpactEngine {
             for (ServerPlayerEntity target : world.getEntitiesByClass(
                     ServerPlayerEntity.class, area,
                     candidate -> candidate != source && candidate.isAlive() && !candidate.isSpectator())) {
-                Vec3d delta = target.getPos().subtract(center);
+                Vec3d delta = target.getEntityPos().subtract(center);
                 double distance = delta.length();
                 if (distance > radius || distance < 0.001) continue;
 
@@ -81,7 +81,6 @@ public final class HandImpactEngine {
                 target.addVelocity(impulse.x,
                         Math.max(config.verticalKnockback * intensity, impulse.y + config.verticalKnockback * intensity),
                         impulse.z);
-                target.velocityModified = true;
             }
         }
 
