@@ -1,11 +1,54 @@
 package dev.eggio.titan.client;
 
 import net.fabricmc.api.ClientModInitializer;
-import dev.eggio.titan.TitanMod;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.util.math.Vec3d;
+import org.vivecraft.api.data.VRBodyPart;
+import org.vivecraft.api.data.VRPose;
+import org.vivecraft.client_vr.VRState;
+import org.vivecraft.client_vr.provider.ControllerType;
+import org.vivecraft.client_vr.provider.MCVR;
 
 public final class TitanModClient implements ClientModInitializer {
+    private static final double MENU_TOUCH_DISTANCE = 0.20;
+    private static boolean wasOpeningGesture;
+
     @Override
     public void onInitializeClient() {
-        TitanMod.LOGGER.info("Titan Mod client initialized.");
+        ClientTickEvents.END_CLIENT_TICK.register(TitanModClient::tickMenuGesture);
+    }
+
+    private static void tickMenuGesture(MinecraftClient client) {
+        if (client.player == null || client.world == null || client.currentScreen != null
+                || !VRState.VR_RUNNING) {
+            wasOpeningGesture = false;
+            return;
+        }
+
+        try {
+            VRPose pose = org.vivecraft.api.client.VRRenderingAPI.instance()
+                    .getWorldRenderPose(client.player);
+            if (pose == null) return;
+
+            var left = pose.getBodyPartData(VRBodyPart.LEFT_HAND);
+            var right = pose.getBodyPartData(VRBodyPart.RIGHT_HAND);
+            if (left == null || right == null) return;
+
+            Vec3d leftPos = left.getPos();
+            Vec3d rightPos = right.getPos();
+            boolean handsTouch = leftPos.distanceTo(rightPos) <= MENU_TOUCH_DISTANCE;
+
+            MCVR vr = MCVR.get();
+            var action = vr == null ? null : vr.getInputAction("vivecraft.key.vrinteract");
+            boolean rightTrigger = action != null && action.isButtonPressed()
+                    && action.getCurrentHand() == ControllerType.RIGHT;
+            boolean gesture = handsTouch && rightTrigger;
+
+            if (gesture && !wasOpeningGesture) client.setScreen(new TitanMenuScreen());
+            wasOpeningGesture = gesture;
+        } catch (Throwable ignored) {
+            // Vivecraft may be between VR initialization and tracking frames.
+        }
     }
 }
