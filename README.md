@@ -9,10 +9,13 @@ Admin-only giant VR avatars for Minecraft **1.21.11 Fabric**, integrated with **
 - JSON server configuration at `config/titan-mod.json`; client preferences at `config/titan-client.properties`.
 - OP-only commands: `/titan reload`, `/titan enable`, `/titan scale`, `/titan headscale`, `/titan handscale`, `/titan radius`, `/titan force`, `/titan threshold`, `/titan ability`, `/titan breakblocks`, `/titan launchplayers`, `/titan protectblockentities`.
 - Server-side hand trajectory detection with independent left/right cooldowns and direction-based technique triggers.
+- Per-player Classic/Sukuna mode and per-player ability selection.
 - Client mixins enlarge the head and both separate controller-tracked hand model parts.
 - Hand geometry keeps Vivecraft's normal player-skin texture and UV mapping.
 - A VR hand-touch gesture opens a control screen: touch the left palm with the right hand while holding the right-hand VR Interact action.
-- The menu includes gesture techniques: Cleave triggers on a fast downward hand sweep, Dismantle on a fast sideways sweep, Spiderweb on a sharp fast sweep, and World Cut on a forward thrust. Legacy radial abilities remain available as additional options.
+- The menu switches between Classic mode (grab/throw or punch with a controller trigger) and Sukuna mode (gesture-based techniques: Cleave, Dismantle, Spiderweb and World Cut).
+- Gesture attacks now emit a capped, short-lived vanilla-particle slash trail: up to 18 bright trail points, sparse impact sparks, one sweep cue and a small cloud puff. No custom shader, texture atlas, per-frame mesh or permanent particle emitter is used.
+- Visual particles are spawned only when an attack is launched; the count is bounded per attack to keep the effect inexpensive.
 - First-time VR onboarding explains the hand gesture and menu. Hints can be disabled or re-enabled and reopened from the Titan menu.
 - Controller input is read through Vivecraft's named VR Interact action rather than a hard-coded Pico button. This is the intended route for Pico 4 Ultra controllers when the PC-VR streaming/runtime exposes them to Vivecraft/SteamVR; users may need to map VR Interact to a convenient physical button in Vivecraft/SteamVR bindings.
 - Configurable player knockback and spherical block-breaking radius; pull/repulse/crush avoid block damage, while drill focuses block breaking into a one-block radius.
@@ -52,4 +55,4 @@ The CI workflow runs the same build on pushes and pull requests. Successful runs
 
 ## Architecture
 
-Rendering and onboarding are client-side. Permissions, impact calculations, and block changes are server-authoritative. Vivecraft must be present on the server and clients using Titan's VR features.
+Avatar rendering and onboarding are client-side. Permissions, impact calculations, and block changes are server-authoritative. Slash particles use Minecraft’s built-in particle renderer and a fixed per-attack budget. Vivecraft must be present on the server and clients using Titan's VR features.
