@@ -1,29 +1,43 @@
 # Titan Mod
 
-Admin-only giant VR avatars for Minecraft **1.21.11 Fabric**, designed to integrate with **Vivecraft**.
+Admin-only giant VR avatars for Minecraft **1.21.11 Fabric**, integrated with **Vivecraft 1.21.11-1.3.15**.
 
-## Planned features
+## Current implementation
 
-- Giant avatar for an authorized VR administrator.
-- Large head (default target: 3 blocks) and **two independently tracked hands**.
-- Hand impacts can launch players with configurable knockback.
-- Block impacts can break blocks in a configurable radius, subject to server permissions and protection checks.
-- Configurable avatar scale, block radius, and impact strength.
-- Non-admin players do not receive titan abilities.
+- Fabric 1.21.11 project scaffold and GitHub Actions build workflow.
+- Vivecraft server API adapter reads world-space head, off-hand and main-hand positions.
+- JSON configuration is created at `config/titan-mod.json`.
+- OP-only commands: `/titan reload`, `/titan enable`, `/titan scale`, `/titan radius`, `/titan force`, `/titan threshold`.
+- Server-side hand movement detection with independent left/right cooldowns.
+- Configurable player knockback and spherical block-breaking radius.
+- Unbreakable blocks, world-border checks and block entities are filtered by default.
 
-## Development status
+## Important status note
 
-**Scaffold only — gameplay features are not implemented yet.** This repository currently contains the initial Fabric project structure. Vivecraft pose acquisition, network synchronization, rendering, and server-authoritative interactions still need implementation.
+This is still an early development build. The giant head and two-hand **visual renderer has not been implemented yet**, and the current source has not passed a successful CI build or in-game test. The scale settings are stored and command-editable but are not yet connected to a renderer.
 
-The Vivecraft 1.21.11 JAR was inspected for its API package/class names. Before wiring it in, the exact method signatures and dependency coordinates must be verified against the matching Vivecraft source/API. This avoids shipping guessed method calls.
+## Documents
 
-## Build
+- [Mod concept](MOD_CONCEPT.md)
+- [Development log](DEVELOPMENT_LOG.md)
+- [Example configuration](docs/titan-mod.example.json)
+
+## Build environment
 
 - JDK 21
-- Gradle 8.14 or a compatible wrapper
+- Gradle 9.2.1
+- Fabric Loom 1.14.7 remapping plugin
+- Minecraft 1.21.11 / Yarn mappings
+- Fabric Loader and Fabric API versions are pinned in `gradle.properties`
 
-Run `gradle build` from the project directory after Gradle is installed.
+Run:
+
+```bash
+gradle build --stacktrace
+```
+
+The CI workflow runs the same build on pushes and pull requests.
 
 ## Architecture
 
-Rendering is client-side. Permissions, knockback, and block changes must be validated and executed server-side. The client must never decide which blocks can be broken or how much force is applied.
+Rendering is intended to be client-side. Permissions, impact calculations, and block changes are server-authoritative. Vivecraft must be present on the server and clients using Titan's VR features.
