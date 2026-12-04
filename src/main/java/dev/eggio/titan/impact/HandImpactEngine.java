@@ -20,6 +20,7 @@ import java.util.UUID;
 public final class HandImpactEngine {
     private static final Map<UUID, HandSample> LAST_SAMPLES = new HashMap<>();
     private static final Map<UUID, HandCooldown> COOLDOWNS = new HashMap<>();
+    private static final Map<UUID, HammerSwingState> HAMMER_SWINGS = new HashMap<>();
     private static final Map<UUID, TriggerState> TRIGGERS = new HashMap<>();
     private static final Map<UUID, GrabState> GRABS = new HashMap<>();
     private static final Map<UUID, String> PLAYER_MODES = new HashMap<>();
@@ -59,6 +60,20 @@ public final class HandImpactEngine {
         HandCooldown cooldown = COOLDOWNS.computeIfAbsent(id, ignored -> new HandCooldown());
         cooldown.tick();
 
+        // Hammer is a two-phase gesture: first raise/prepare the controller,
+        // then make a fast downward swing. Merely lowering a stationary hand
+        // or making a slow movement never produces an impact.
+        if ("hammer".equals(selectedWeapon)) {
+            HammerSwingState swing = HAMMER_SWINGS.computeIfAbsent(id, ignored -> new HammerSwingState());
+            double scale = Math.max(0.5, Math.min(8.0, config.avatarScale));
+            double windupHeight = 0.85 * scale;
+            updateHammerHand(player, previous.left(), pose.leftHandPosition(), true,
+                    swing, cooldown, config, windupHeight);
+            updateHammerHand(player, previous.right(), pose.rightHandPosition(), false,
+                    swing, cooldown, config, windupHeight);
+            if (cooldown.left == 0 && cooldown.right == 0) COOLDOWNS.remove(id);
+            return;
+        }
         Vec3d leftDelta = pose.leftHandPosition().subtract(previous.left());
         Vec3d rightDelta = pose.rightHandPosition().subtract(previous.right());
         double leftSpeed = leftDelta.length() * 20.0;
@@ -159,6 +174,7 @@ public final class HandImpactEngine {
         PLAYER_ABILITIES.remove(player);
         LAST_SAMPLES.remove(player);
         COOLDOWNS.remove(player);
+        HAMMER_SWINGS.remove(player);
     }
 
     /**
@@ -230,6 +246,36 @@ public final class HandImpactEngine {
                 }
             }
         }
+    }
+
+    private static void updateHammerHand(ServerPlayerEntity player, Vec3d from, Vec3d to,
+                                          boolean left, HammerSwingState swing,
+                                          HandCooldown cooldown, TitanConfig config,
+                                          double windupHeight) {
+        Vec3d delta = to.subtract(from);
+        double speed = delta.length() * 20.0;
+        double minSwingSpeed = Math.max(config.impactThreshold, 2.2);
+        boolean raised = to.y > player.getY() + windupHeight;
+        boolean activelyRaising = delta.y > 0.075 * Math.max(0.5, config.avatarScale);
+        boolean armed = left ? swing.leftArmed : swing.rightArmed;
+
+        if (raised || activelyRaising) armed = true;
+
+        double downwardRatio = delta.lengthSquared() < 1.0E-6
+                ? 0.0 : -delta.y / delta.length();
+        boolean decisiveDownSwing = delta.y < -0.075 * Math.max(0.5, config.avatarScale)
+                && downwardRatio >= 0.52 && speed >= minSwingSpeed;
+
+        int handCooldown = left ? cooldown.left : cooldown.right;
+        if (armed && decisiveDownSwing && handCooldown == 0) {
+            hammerImpact(player, to, delta.normalize(), speed, config);
+            armed = false;
+            if (left) cooldown.left = Math.max(4, config.impactCooldownTicks);
+            else cooldown.right = Math.max(4, config.impactCooldownTicks);
+        }
+
+        if (left) swing.leftArmed = armed;
+        else swing.rightArmed = armed;
     }
 
     private static void applyImpact(ServerPlayerEntity source, Vec3d center,
@@ -321,9 +367,14 @@ public final class HandImpactEngine {
                                      double handSpeed, TitanConfig config) {
         ServerWorld world = (ServerWorld) source.getEntityWorld();
         double scale = Math.max(0.5, Math.min(8.0, config.avatarScale));
-        double radius = Math.min(12.0, 1.6 * scale);
-        double damage = Math.min(32.0, 3.5 * scale);
-        double intensity = Math.min(1.0, handSpeed / Math.max(0.01, config.impactThreshold * 2.0));
+        double baseRadius = Math.min(12.0, 1.6 * scale);
+        double minimumSpeed = Math.max(config.impactThreshold, 2.2);
+        // Power grows with the actual swing velocity; very fast swings can
+        // exceed the baseline hit strength, while remaining server-capped.
+        double power = Math.max(0.15, Math.min(2.25,
+                (handSpeed - minimumSpeed * 0.35) / Math.max(0.1, minimumSpeed * 0.9)));
+        double radius = Math.min(14.0, baseRadius * (0.85 + power * 0.15));
+        double damage = Math.min(48.0, 3.5 * scale * power);
         Box area = new Box(center.x - radius, center.y - radius, center.z - radius,
                 center.x + radius, center.y + radius, center.z + radius);
         for (ServerPlayerEntity target : world.getEntitiesByClass(ServerPlayerEntity.class, area,
@@ -334,14 +385,14 @@ public final class HandImpactEngine {
             double falloff = 1.0 - distance / radius;
             target.damage(world, world.getDamageSources().playerAttack(source),
                     (float) (damage * (0.45 + 0.55 * falloff)));
-            Vec3d push = delta.normalize().multiply((1.0 + scale * 0.32) * (0.55 + intensity * 0.45));
-            target.addVelocity(push.x, Math.max(0.45, push.y + 0.65 + scale * 0.08), push.z);
+            Vec3d push = delta.normalize().multiply((1.0 + scale * 0.32) * power);
+            target.addVelocity(push.x, Math.max(0.45, push.y + 0.45 + scale * 0.08 * power), push.z);
         }
-        int particles = Math.min(48, 8 + (int) (scale * 5));
+        int particles = Math.min(72, 8 + (int) (scale * 4 * power));
         world.spawnParticles(net.minecraft.particle.ParticleTypes.CLOUD,
-                center.x, center.y, center.z, particles, radius * 0.28, 0.08, radius * 0.28, 0.025);
+                center.x, center.y, center.z, particles, radius * 0.28, 0.08 + power * 0.04, radius * 0.28, 0.025 + power * 0.015);
         world.spawnParticles(net.minecraft.particle.ParticleTypes.BLOCK,
-                center.x, center.y, center.z, particles / 2, radius * 0.2, 0.12, radius * 0.2, 0.08,
+                center.x, center.y, center.z, particles / 2, radius * 0.2, 0.12, radius * 0.2, 0.08 + power * 0.025,
                 net.minecraft.block.Blocks.DEEPSLATE.getDefaultState());
         if (config.breakBlocks && config.blockRadius > 0) {
             int blockRadius = Math.min(8, (int) Math.ceil(config.blockRadius * scale / 3.0));
@@ -387,6 +438,11 @@ public final class HandImpactEngine {
                 }
             }
         }
+    }
+
+    private static final class HammerSwingState {
+        private boolean leftArmed;
+        private boolean rightArmed;
     }
 
     private static final class TriggerState {
