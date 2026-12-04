@@ -18,7 +18,7 @@ public final class TitanMenuScreen extends Screen {
             "Выбранная способность активируется жестом руки.",
             "Выбранная способность активируется жестом руки.",
             "Выбранная способность активируется жестом руки.",
-            "Режим прицела; клавиша Sprint переключает приближение.",
+            "Режим прицела; действие Sprint переключает приближение.",
             "Выбранная способность активируется движением руки."
     };
 
@@ -47,7 +47,7 @@ public final class TitanMenuScreen extends Screen {
         int gap = scaled(BASE_GAP);
         int row = 0;
 
-        addDrawableChild(ButtonWidget.builder(Text.literal("◈  " + modeLabel(TitanClientSettings.getGameMode())),
+        addDrawableChild(ButtonWidget.builder(Text.literal("◈"),
                 b -> {
                     String mode = switch (TitanClientSettings.getGameMode()) {
                         case "normal" -> "classic";
@@ -65,26 +65,26 @@ public final class TitanMenuScreen extends Screen {
             int col = i % GRID_COLUMNS;
             row = i / GRID_COLUMNS;
             String selected = ability.equals(TitanClientSettings.getActiveAbility()) ? "• " : "";
-            addDrawableChild(ButtonWidget.builder(Text.literal(selected + ICONS[i] + "  " + LABELS[i]),
+            addDrawableChild(ButtonWidget.builder(Text.literal(selected + ICONS[i]),
                     b -> chooseAbility(ability))
                     .dimensions(x0 + col * (bw + gap), y0 + row * (bh + gap), bw, bh).build());
         }
 
         int controlsY = y0 + 2 * (bh + gap) + scaled(5);
-        addDrawableChild(ButtonWidget.builder(Text.literal("−10%  АВАТАР"),
+        addDrawableChild(ButtonWidget.builder(Text.literal("−"),
                 b -> changeAvatarScale(0.90F))
                 .dimensions(x0, controlsY, bw, bh).build());
-        addDrawableChild(ButtonWidget.builder(Text.literal("+10%  АВАТАР"),
+        addDrawableChild(ButtonWidget.builder(Text.literal("+"),
                 b -> changeAvatarScale(1.10F))
                 .dimensions(x0 + bw + gap, controlsY, bw, bh).build());
-        addDrawableChild(ButtonWidget.builder(Text.literal("◉  АУРА"),
+        addDrawableChild(ButtonWidget.builder(Text.literal("☼"),
                 b -> {
                     TitanClientSettings.setPlayerHighlightsEnabled(!TitanClientSettings.arePlayerHighlightsEnabled());
                     clearAndInit();
                 }).dimensions(x0 + 2 * (bw + gap), controlsY, bw, bh).build());
 
         int controlsY2 = controlsY + bh + gap;
-        addDrawableChild(ButtonWidget.builder(Text.literal("⬡  ЩИТ: " + shieldShortLabel()), b -> {
+        addDrawableChild(ButtonWidget.builder(Text.literal("⬡"), b -> {
             String next = switch (TitanClientSettings.getShieldMode()) {
                 case "off" -> "all";
                 case "all" -> "mace";
@@ -94,33 +94,33 @@ public final class TitanMenuScreen extends Screen {
             sendCommand("titan shield " + next);
             clearAndInit();
         }).dimensions(x0, controlsY2, bw, bh).build());
-        addDrawableChild(ButtonWidget.builder(Text.literal("↟  ПОЛЁТ ВКЛ."),
+        addDrawableChild(ButtonWidget.builder(Text.literal("↟"),
                 b -> sendCommand("titan flight true"))
                 .dimensions(x0 + bw + gap, controlsY2, bw, bh).build());
-        addDrawableChild(ButtonWidget.builder(Text.literal("↡  ПОЛЁТ ВЫКЛ."),
+        addDrawableChild(ButtonWidget.builder(Text.literal("↡"),
                 b -> sendCommand("titan flight false"))
                 .dimensions(x0 + 2 * (bw + gap), controlsY2, bw, bh).build());
 
         int controlsY3 = controlsY2 + bh + gap;
-        addDrawableChild(ButtonWidget.builder(Text.literal("▤  ПОДСКАЗКИ"),
+        addDrawableChild(ButtonWidget.builder(Text.literal("?"),
                 b -> { if (client != null) client.setScreen(new TitanTutorialScreen()); })
                 .dimensions(x0, controlsY3, bw, bh).build());
         addDrawableChild(ButtonWidget.builder(Text.literal(
-                        (TitanClientSettings.areHintsEnabled() ? "◉ " : "○ ") + "ПОДСКАЗКИ ВКЛ/ВЫКЛ"),
+                        (TitanClientSettings.areHintsEnabled() ? "◉" : "○")),
                 b -> {
                     TitanClientSettings.setHintsEnabled(!TitanClientSettings.areHintsEnabled());
                     clearAndInit();
                 }).dimensions(x0 + bw + gap, controlsY3, bw, bh).build());
-        addDrawableChild(ButtonWidget.builder(Text.literal("×  ЗАКРЫТЬ"), b -> close())
+        addDrawableChild(ButtonWidget.builder(Text.literal("×"), b -> close())
                 .dimensions(x0 + 2 * (bw + gap), controlsY3, bw, bh).build());
 
         int controlsY4 = controlsY3 + bh + gap;
-        addDrawableChild(ButtonWidget.builder(Text.literal("−  МАСШТАБ UI"),
+        addDrawableChild(ButtonWidget.builder(Text.literal("−"),
                 b -> changeMenuScale(-10))
                 .dimensions(x0, controlsY4, bw, bh).build());
-        addDrawableChild(ButtonWidget.builder(Text.literal("UI: " + TitanClientSettings.getMenuScalePercent() + "%"),
+        addDrawableChild(ButtonWidget.builder(Text.literal(TitanClientSettings.getMenuScalePercent() + "%"),
                 b -> { }).dimensions(x0 + bw + gap, controlsY4, bw, bh).build());
-        addDrawableChild(ButtonWidget.builder(Text.literal("+  МАСШТАБ UI"),
+        addDrawableChild(ButtonWidget.builder(Text.literal("+"),
                 b -> changeMenuScale(10))
                 .dimensions(x0 + 2 * (bw + gap), controlsY4, bw, bh).build());
     }
@@ -178,7 +178,7 @@ public final class TitanMenuScreen extends Screen {
             int row = (int) ((mouseY - y0) / (bh + gap));
             if (col >= 0 && col < GRID_COLUMNS && row >= 0 && row < 2) {
                 int index = row * GRID_COLUMNS + col;
-                if (index < ABILITIES.length) return LABELS[index] + " — " + DESCRIPTIONS[index];
+                if (index < ABILITIES.length) return LABELS[index] + ": " + DESCRIPTIONS[index];
             }
         }
 
@@ -189,16 +189,16 @@ public final class TitanMenuScreen extends Screen {
         if (mouseY >= controlsY && mouseY < controlsY + bh) {
             int col = (int) ((mouseX - x0) / (bw + gap));
             return switch (col) {
-                case 0 -> "Уменьшить размер головы и рук на 10% от текущего значения.";
-                case 1 -> "Увеличить размер головы и рук на 10% от текущего значения.";
-                case 2 -> "Локальная аура игроков: видна только на твоём клиенте.";
+                case 0 -> "Аватар −10%: уменьшить размер головы и рук относительно текущего значения.";
+                case 1 -> "Аватар +10%: увеличить размер головы и рук относительно текущего значения.";
+                case 2 -> "Аура игроков: локальная подсветка, видна только на твоём клиенте.";
                 default -> "";
             };
         }
         if (mouseY >= controlsY2 && mouseY < controlsY2 + bh) {
             int col = (int) ((mouseX - x0) / (bw + gap));
             return switch (col) {
-                case 0 -> "Переключить режим защиты.";
+                case 0 -> "Щит: переключить режим защиты. Текущее значение: " + shieldShortLabel() + ".";
                 case 1 -> "Включить полёт Minecraft.";
                 case 2 -> "Выключить полёт Minecraft.";
                 default -> "";
@@ -207,8 +207,8 @@ public final class TitanMenuScreen extends Screen {
         if (mouseY >= controlsY3 && mouseY < controlsY3 + bh) {
             int col = (int) ((mouseX - x0) / (bw + gap));
             return switch (col) {
-                case 0 -> "Открыть обучение по управлению.";
-                case 1 -> "Включить или отключить автоматические подсказки.";
+                case 0 -> "Обучение: открыть инструкцию по управлению.";
+                case 1 -> "Подсказки: включить или отключить автоматическое обучение.";
                 case 2 -> "Закрыть панель.";
                 default -> "";
             };
@@ -216,13 +216,13 @@ public final class TitanMenuScreen extends Screen {
         if (mouseY >= controlsY4 && mouseY < controlsY4 + bh) {
             int col = (int) ((mouseX - x0) / (bw + gap));
             return switch (col) {
-                case 0 -> "Уменьшить интерфейс на 10%.";
-                case 1 -> "Текущий масштаб панели.";
-                case 2 -> "Увеличить интерфейс на 10%.";
+                case 0 -> "Масштаб интерфейса: уменьшить панель на 10%.";
+                case 1 -> "Масштаб интерфейса сейчас " + TitanClientSettings.getMenuScalePercent() + "%.";
+                case 2 -> "Масштаб интерфейса: увеличить панель на 10%.";
                 default -> "";
             };
         }
-        return "Наведи на значок, чтобы увидеть его назначение.";
+        return "Наведи на значок: появятся его название и описание.";
     }
 
     @Override
