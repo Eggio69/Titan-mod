@@ -22,6 +22,7 @@ public final class HandImpactEngine {
     private static final Map<UUID, HandCooldown> COOLDOWNS = new HashMap<>();
     private static final Map<UUID, TriggerState> TRIGGERS = new HashMap<>();
     private static final Map<UUID, GrabState> GRABS = new HashMap<>();
+    private static final Map<UUID, String> PLAYER_MODES = new HashMap<>();
 
     private HandImpactEngine() {
     }
@@ -37,7 +38,7 @@ public final class HandImpactEngine {
                 new HandSample(pose.leftHandPosition(), pose.rightHandPosition()));
         if (previous == null) return;
 
-        if ("classic".equals(config.gameMode)) {
+        if ("classic".equals(PLAYER_MODES.getOrDefault(id, config.gameMode))) {
             updateGrab(player, pose);
             return;
         }
@@ -62,11 +63,15 @@ public final class HandImpactEngine {
         if (cooldown.left == 0 && cooldown.right == 0) COOLDOWNS.remove(id);
     }
 
+    public static void setMode(ServerPlayerEntity player, String mode) {
+        if (java.util.Set.of("classic", "sukuna").contains(mode)) PLAYER_MODES.put(player.getUuid(), mode);
+    }
+
     public static void setTrigger(ServerPlayerEntity player, boolean left, boolean pressed) {
         UUID id = player.getUuid();
         TriggerState state = TRIGGERS.computeIfAbsent(id, ignored -> new TriggerState());
         boolean wasPressed = left ? state.left : state.right;
-        if (left) state.left = pressed; else state.right = pressed;
+        if (left) { state.left = pressed; state.leftJustPressed = pressed && !wasPressed; } else { state.right = pressed; state.rightJustPressed = pressed && !wasPressed; }
         if (!pressed && wasPressed) {
             GrabState grab = GRABS.remove(id);
             if (grab != null) {
@@ -101,8 +106,10 @@ public final class HandImpactEngine {
             held.previousRight = right;
             return;
         }
-        if (trigger.left) tryGrabOrPunch(player, left, true, pose);
-        if (trigger.right) tryGrabOrPunch(player, right, false, pose);
+        if (trigger.leftJustPressed) tryGrabOrPunch(player, left, true, pose);
+        if (trigger.rightJustPressed) tryGrabOrPunch(player, right, false, pose);
+        trigger.leftJustPressed = false;
+        trigger.rightJustPressed = false;
     }
 
     private static void tryGrabOrPunch(ServerPlayerEntity source, Vec3d hand, boolean left, VrPoseSnapshot pose) {
@@ -127,6 +134,7 @@ public final class HandImpactEngine {
     public static void forget(UUID player) {
         TRIGGERS.remove(player);
         GRABS.remove(player);
+        PLAYER_MODES.remove(player);
         LAST_SAMPLES.remove(player);
         COOLDOWNS.remove(player);
     }
@@ -163,6 +171,7 @@ public final class HandImpactEngine {
             return;
         }
         // Keep the legacy impact as a fallback for the original menu abilities.
+        if (java.util.Set.of("cleave", "dismantle", "spiderweb", "world_cut").contains(ability)) return;
         applyImpact(source, to, speed, config);
     }
 
