@@ -27,5 +27,8 @@
     "java": ">=21",
     "fabric-api": "*",
     "vivecraft": "*"
-  }
+  },
+  "mixins": [
+    "titan_mod.client.mixins.json"
+  ]
 }
