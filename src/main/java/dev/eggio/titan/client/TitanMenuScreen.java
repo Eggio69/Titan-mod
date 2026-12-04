@@ -33,8 +33,8 @@ public final class TitanMenuScreen extends Screen {
         float requested = TitanClientSettings.getMenuScalePercent() / 100.0F;
         // VR can expose a smaller logical viewport than the desktop window.
         // Fit the whole panel to the available viewport to avoid clipped rows.
-        float fitWidth = Math.max(0.35F, (width - 24.0F) / (3 * BASE_BUTTON_W + 2 * BASE_GAP + 28));
-        float fitHeight = Math.max(0.35F, (height - 24.0F) / 320.0F);
+        float fitWidth = Math.max(0.10F, (width - 24.0F) / (3 * BASE_BUTTON_W + 2 * BASE_GAP + 28));
+        float fitHeight = Math.max(0.10F, (height - 24.0F) / 320.0F);
         return Math.min(requested, Math.min(fitWidth, fitHeight));
     }
 
