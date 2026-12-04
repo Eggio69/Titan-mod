@@ -18,6 +18,7 @@ public final class TitanClientSettings {
     private static boolean playerHighlights;
     private static boolean sniperScope;
     private static String shieldMode = "off";
+    private static int menuScalePercent = 100;
     private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("titan-client.properties");
 
     private TitanClientSettings() {}
@@ -35,6 +36,7 @@ public final class TitanClientSettings {
                 playerHighlights = Boolean.parseBoolean(p.getProperty("playerHighlights", "false"));
                 sniperScope = Boolean.parseBoolean(p.getProperty("sniperScope", "false"));
                 setShieldMode(p.getProperty("shieldMode", "off"));
+                setMenuScalePercent(Integer.parseInt(p.getProperty("menuScalePercent", "100")));
             } catch (Exception ignored) {
                 avatarScale = 3.0F;
                 activeAbility = "shockwave";
@@ -54,6 +56,7 @@ public final class TitanClientSettings {
         p.setProperty("playerHighlights", Boolean.toString(playerHighlights));
         p.setProperty("sniperScope", Boolean.toString(sniperScope));
         p.setProperty("shieldMode", shieldMode);
+        p.setProperty("menuScalePercent", Integer.toString(menuScalePercent));
         try {
             Files.createDirectories(FILE.getParent());
             try (OutputStream out = Files.newOutputStream(FILE)) {
@@ -96,6 +99,12 @@ public final class TitanClientSettings {
             shieldMode = value;
             save();
         }
+    }
+
+    public static int getMenuScalePercent() { return menuScalePercent; }
+    public static void setMenuScalePercent(int value) {
+        menuScalePercent = Math.max(70, Math.min(140, (value / 10) * 10));
+        save();
     }
 
     public static boolean areHintsEnabled() { return hintsEnabled; }
