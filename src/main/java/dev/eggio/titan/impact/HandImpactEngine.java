@@ -38,15 +38,17 @@ public final class HandImpactEngine {
         HandCooldown cooldown = COOLDOWNS.computeIfAbsent(id, ignored -> new HandCooldown());
         cooldown.tick();
 
-        double leftSpeed = pose.leftHandPosition().distanceTo(previous.left()) * 20.0;
-        double rightSpeed = pose.rightHandPosition().distanceTo(previous.right()) * 20.0;
+        Vec3d leftDelta = pose.leftHandPosition().subtract(previous.left());
+        Vec3d rightDelta = pose.rightHandPosition().subtract(previous.right());
+        double leftSpeed = leftDelta.length() * 20.0;
+        double rightSpeed = rightDelta.length() * 20.0;
 
         if (leftSpeed >= config.impactThreshold && cooldown.left == 0) {
-            applyImpact(player, pose.leftHandPosition(), leftSpeed, config);
+            performGesture(player, previous.left(), pose.leftHandPosition(), leftDelta, leftSpeed, config);
             cooldown.left = config.impactCooldownTicks;
         }
         if (rightSpeed >= config.impactThreshold && cooldown.right == 0) {
-            applyImpact(player, pose.rightHandPosition(), rightSpeed, config);
+            performGesture(player, previous.right(), pose.rightHandPosition(), rightDelta, rightSpeed, config);
             cooldown.right = config.impactCooldownTicks;
         }
 
@@ -56,6 +58,70 @@ public final class HandImpactEngine {
     public static void forget(UUID player) {
         LAST_SAMPLES.remove(player);
         COOLDOWNS.remove(player);
+    }
+
+    /**
+     * Gesture techniques: a fast downward sweep creates Cleave, a sideways
+     * sweep creates Dismantle, and a forward thrust creates World Cut.
+     * Each technique follows the controller's actual movement segment.
+     */
+    private static void performGesture(ServerPlayerEntity source, Vec3d from, Vec3d to,
+                                       Vec3d delta, double speed, TitanConfig config) {
+        String ability = config.activeAbility;
+        Vec3d movement = delta.normalize();
+        boolean downward = movement.y < -0.62;
+        boolean sideways = Math.abs(movement.x) + Math.abs(movement.z) > 0.72
+                && Math.abs(movement.y) < 0.55;
+        boolean thrust = movement.dotProduct(source.getRotationVec(1.0F)) > 0.72;
+
+        if ("cleave".equals(ability) && downward) {
+            launchAlongGesture(source, from, to, movement, speed, config, true);
+            return;
+        }
+        if ("dismantle".equals(ability) && sideways) {
+            launchAlongGesture(source, from, to, movement, speed, config, false);
+            return;
+        }
+        if ("world_cut".equals(ability) && thrust) {
+            Vec3d end = to.add(source.getRotationVec(1.0F).multiply(7.0));
+            launchAlongGesture(source, to, end, source.getRotationVec(1.0F), speed, config, false);
+            return;
+        }
+        if ("spiderweb".equals(ability) && speed >= config.impactThreshold * 1.4) {
+            launchAlongGesture(source, from, to, movement, speed, config, false);
+            return;
+        }
+        // Keep the legacy impact as a fallback for the original menu abilities.
+        applyImpact(source, to, speed, config);
+    }
+
+    private static void launchAlongGesture(ServerPlayerEntity source, Vec3d start, Vec3d end,
+                                            Vec3d direction, double speed, TitanConfig config,
+                                            boolean vertical) {
+        ServerWorld world = (ServerWorld) source.getEntityWorld();
+        double intensity = Math.min(1.0, speed / Math.max(0.01, config.impactThreshold * 2.0));
+        int samples = Math.max(1, (int) Math.ceil(start.distanceTo(end) * 3.0));
+        double hitRadius = 0.85;
+        for (int i = 0; i <= samples; i++) {
+            Vec3d point = start.lerp(end, i / (double) samples);
+            Box area = new Box(point.x - hitRadius, point.y - hitRadius, point.z - hitRadius,
+                    point.x + hitRadius, point.y + hitRadius, point.z + hitRadius);
+            for (ServerPlayerEntity target : world.getEntitiesByClass(ServerPlayerEntity.class, area,
+                    candidate -> candidate != source && candidate.isAlive() && !candidate.isSpectator())) {
+                Vec3d push = direction.multiply(config.knockbackStrength * (0.55 + intensity * 0.8));
+                target.addVelocity(push.x, vertical ? Math.max(0.9, config.verticalKnockback * 2.0) : push.y,
+                        push.z);
+            }
+            if (config.breakBlocks) {
+                BlockPos pos = BlockPos.ofFloored(point);
+                BlockState state = world.getBlockState(pos);
+                if (!state.isAir() && state.getHardness(world, pos) >= 0
+                        && (!config.protectBlockEntities || !state.hasBlockEntity())
+                        && world.getWorldBorder().contains(pos)) {
+                    world.breakBlock(pos, true, source);
+                }
+            }
+        }
     }
 
     private static void applyImpact(ServerPlayerEntity source, Vec3d center,
