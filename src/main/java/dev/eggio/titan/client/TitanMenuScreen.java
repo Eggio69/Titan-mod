@@ -20,9 +20,13 @@ public final class TitanMenuScreen extends Screen {
     protected void init() {
         int center = width / 2;
         int top = Math.max(8, height / 2 - 155);
-        addDrawableChild(ButtonWidget.builder(Text.literal("Режим: " + (TitanClientSettings.getGameMode().equals("classic") ? "Обычный" : "Техники")),
+        addDrawableChild(ButtonWidget.builder(Text.literal("Режим: " + modeLabel(TitanClientSettings.getGameMode())),
                 b -> {
-                    String mode = TitanClientSettings.getGameMode().equals("classic") ? "sukuna" : "classic";
+                    String mode = switch (TitanClientSettings.getGameMode()) {
+                        case "normal" -> "classic";
+                        case "classic" -> "sukuna";
+                        default -> "normal";
+                    };
                     TitanClientSettings.setGameMode(mode);
                     sendCommand("titan mode " + mode);
                     clearAndInit();
@@ -74,6 +78,14 @@ public final class TitanMenuScreen extends Screen {
                 .dimensions(center - 45, top + 212, 90, 20).build());
     }
 
+    private String modeLabel(String mode) {
+        return switch (mode) {
+            case "classic" -> "Титан — классика";
+            case "sukuna" -> "Титан — техники";
+            default -> "Обычный";
+        };
+    }
+
     private String currentShieldModeLabel() {
         return switch (TitanClientSettings.getShieldMode()) {
             case "all" -> "От всего урона";
@@ -113,7 +125,11 @@ public final class TitanMenuScreen extends Screen {
         int top = Math.max(8, height / 2 - 155);
         context.drawCenteredTextWithShadow(textRenderer, "TITAN • VR CONTROL", center, top, 0xFFFFFF);
         context.drawCenteredTextWithShadow(textRenderer,
-                TitanClientSettings.getGameMode().equals("classic") ? "Триггер: схватить рядом стоящего игрока / ударить" : "Взмах вниз / вбок / выпад вперёд — техники", center, top + 13, 0xB8C8FF);
+                switch (TitanClientSettings.getGameMode()) {
+                    case "normal" -> "Обычный режим: способности титана выключены";
+                    case "classic" -> "Триггер: схватить рядом стоящего игрока / ударить";
+                    default -> "Взмах вниз / вбок / выпад вперёд — техники";
+                }, center, top + 13, 0xB8C8FF);
         context.drawCenteredTextWithShadow(textRenderer, "PICO: на снайперке нажми стик (действие Sprint) — прицел 2.5×", center, top + 26, 0xA8D8FF);
         context.drawCenteredTextWithShadow(textRenderer, "Аура игроков видна только на твоём клиенте", center, top + 38, 0xC8B8FF);
         context.drawCenteredTextWithShadow(textRenderer, "Щит: выкл. → весь урон → булава обычных игроков", center, top + 50, 0xA8E8C8);
