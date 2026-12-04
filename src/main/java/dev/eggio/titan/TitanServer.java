@@ -4,6 +4,7 @@ import dev.eggio.titan.config.TitanConfig;
 import dev.eggio.titan.impact.HandImpactEngine;
 import dev.eggio.titan.vr.VrPoseReader;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.command.permission.Permission;
@@ -15,6 +16,8 @@ public final class TitanServer {
 
     public static void register() {
         ServerTickEvents.END_SERVER_TICK.register(TitanServer::tick);
+        ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) ->
+                !(entity instanceof ServerPlayerEntity player) || !HandImpactEngine.blocksDamage(player));
     }
 
     private static void tick(MinecraftServer server) {
