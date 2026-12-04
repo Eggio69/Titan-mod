@@ -6,6 +6,7 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.particle.ParticleTypes;
+import dev.eggio.titan.TitanMod;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -21,6 +22,7 @@ import java.lang.reflect.Method;
 public final class TitanModClient implements ClientModInitializer {
     private static final double MENU_TOUCH_DISTANCE = 0.28;
     private static boolean wasMenuGesture;
+    private static boolean reportedClientApiError;
     private static boolean wasLeftTrigger;
     private static boolean wasRightTrigger;
     private static boolean wasScopeButton;
@@ -32,12 +34,13 @@ public final class TitanModClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         TitanClientSettings.load();
+        TitanMod.LOGGER.info("Titan client initialized; VR menu input listener registered.");
         ClientTickEvents.END_CLIENT_TICK.register(TitanModClient::tickMenuGesture);
     }
 
     private static void tickMenuGesture(MinecraftClient client) {
         tickPlayerHighlights(client);
-        if (client.player == null || client.world == null || !isVrRunning()) {
+        if (client.player == null || client.world == null || !isVrActive()) {
             setScope(client, false);
             wasScopeButton = false;
             wasMenuGesture = false;
@@ -55,10 +58,19 @@ public final class TitanModClient implements ClientModInitializer {
         }
 
         try {
-            Object renderingApi = invokeStatic(
-                    "org.vivecraft.api.client.VRRenderingAPI", "instance");
-            Object pose = invoke(renderingApi, "getWorldRenderPose", client.player);
-            if (pose == null) return;
+            // Local-player poses belong to VRClientAPI, not VRRenderingAPI.
+            Object clientApi = invokeStatic(
+                    "org.vivecraft.api.client.VRClientAPI", "instance");
+            Object pose = invoke(clientApi, "getWorldRenderPose");
+            if (pose == null) pose = invoke(clientApi, "getPostTickWorldPose");
+            if (pose == null) {
+                if (!reportedClientApiError) {
+                    TitanMod.LOGGER.warn("Titan VR menu: Vivecraft returned no local VR pose yet.");
+                    reportedClientApiError = true;
+                }
+                return;
+            }
+            reportedClientApiError = false;
 
             Object offHand = invoke(pose, "getOffHand");
             Object mainHand = invoke(pose, "getMainHand");
@@ -120,8 +132,11 @@ public final class TitanModClient implements ClientModInitializer {
             }
             wasScopeButton = scopePressed;
             if (!sniperSelected) setScope(client, false);
-        } catch (Throwable ignored) {
-            // Vivecraft is optional and may be absent or still initializing.
+        } catch (Throwable error) {
+            if (!reportedClientApiError) {
+                TitanMod.LOGGER.error("Titan VR menu input failed; check Vivecraft API/action compatibility.", error);
+                reportedClientApiError = true;
+            }
         }
     }
 
@@ -194,11 +209,10 @@ public final class TitanModClient implements ClientModInitializer {
         }
     }
 
-    private static boolean isVrRunning() {
+    private static boolean isVrActive() {
         try {
-            Class<?> state = Class.forName("org.vivecraft.client_vr.VRState");
-            Field field = state.getField("VR_RUNNING");
-            return field.getBoolean(null);
+            Object api = invokeStatic("org.vivecraft.api.client.VRClientAPI", "instance");
+            return Boolean.TRUE.equals(invoke(api, "isVRActive"));
         } catch (Throwable ignored) {
             return false;
         }
