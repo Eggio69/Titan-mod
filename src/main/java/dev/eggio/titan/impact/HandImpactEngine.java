@@ -23,6 +23,7 @@ public final class HandImpactEngine {
     private static final Map<UUID, TriggerState> TRIGGERS = new HashMap<>();
     private static final Map<UUID, GrabState> GRABS = new HashMap<>();
     private static final Map<UUID, String> PLAYER_MODES = new HashMap<>();
+    private static final Map<UUID, String> PLAYER_ABILITIES = new HashMap<>();
 
     private HandImpactEngine() {
     }
@@ -61,6 +62,13 @@ public final class HandImpactEngine {
         }
 
         if (cooldown.left == 0 && cooldown.right == 0) COOLDOWNS.remove(id);
+    }
+
+    public static void setAbility(ServerPlayerEntity player, String ability) {
+        if (java.util.Set.of("shockwave", "pull", "burst", "slam", "repulse", "drill", "quake", "crush",
+                "cleave", "dismantle", "spiderweb", "world_cut").contains(ability)) {
+            PLAYER_ABILITIES.put(player.getUuid(), ability);
+        }
     }
 
     public static void setMode(ServerPlayerEntity player, String mode) {
@@ -135,6 +143,7 @@ public final class HandImpactEngine {
         TRIGGERS.remove(player);
         GRABS.remove(player);
         PLAYER_MODES.remove(player);
+        PLAYER_ABILITIES.remove(player);
         LAST_SAMPLES.remove(player);
         COOLDOWNS.remove(player);
     }
@@ -146,7 +155,7 @@ public final class HandImpactEngine {
      */
     private static void performGesture(ServerPlayerEntity source, Vec3d from, Vec3d to,
                                        Vec3d delta, double speed, TitanConfig config) {
-        String ability = config.activeAbility;
+        String ability = PLAYER_ABILITIES.getOrDefault(source.getUuid(), config.activeAbility);
         Vec3d movement = delta.normalize();
         boolean downward = movement.y < -0.62;
         boolean sideways = Math.abs(movement.x) + Math.abs(movement.z) > 0.72
