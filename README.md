@@ -72,3 +72,7 @@ gradle build --stacktrace
 - The Titan menu includes a local player-aura toggle. It only changes rendering on the player who enabled it.
 - When the sniper is selected, the Vivecraft `Sprint` action toggles a narrower FOV. On PICO 4 Ultra, bind `Sprint` to a convenient thumbstick click in Vivecraft/SteamVR controller bindings.
 - This is currently a zoom toggle, not smooth analog zoom. Dedicated voxel weapon models and a reticle overlay are still pending.
+
+
+### VR transition crash troubleshooting
+Titan's optional Vivecraft renderer mixins are disabled in this build to avoid version-sensitive renderer injections. VR pose/input integration remains optional and reflective. If a VR transition still crashes, provide `logs/latest.log` or the crash report so the exact cause can be diagnosed.
