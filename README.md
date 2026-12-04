@@ -20,6 +20,10 @@ A player who installs Titan on the client gets the local Titan menu, onboarding 
 
 **Custom client-only 3D effects are a separate optional visual layer and are not yet implemented in this build.** Until that layer is added, all players see the same server-spawned vanilla particles.
 
+## Architecture note
+
+The giant head and controller-tracked hands remain client-rendered model parts. Clients that want these custom models install Titan; other players can still join without the client mod. Client-side smoothing/interpolation is required for fluid visual motion and is handled by the local renderer rather than by forcing every server tick to become a model animation.
+
 ## Current implementation
 
 - Server-authoritative permissions, impact calculations, grab/throw logic and block changes.
