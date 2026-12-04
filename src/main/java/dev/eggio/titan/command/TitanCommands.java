@@ -21,10 +21,10 @@ public final class TitanCommands {
                 dispatcher.register(literal("titan")
                         .requires(source -> source.getPermissions().hasPermission(new Permission.Level(PermissionLevel.fromLevel(2))))
                         .then(literal("mode").then(argument("name", com.mojang.brigadier.arguments.StringArgumentType.word())
-                                .suggests((context, builder) -> net.minecraft.command.CommandSource.suggestMatching(java.util.List.of("classic", "sukuna"), builder))
+                                .suggests((context, builder) -> net.minecraft.command.CommandSource.suggestMatching(java.util.List.of("normal", "classic", "sukuna"), builder))
                                 .executes(context -> {
                                     String mode = com.mojang.brigadier.arguments.StringArgumentType.getString(context, "name");
-                                    if (!java.util.Set.of("classic", "sukuna").contains(mode)) return 0;
+                                    if (!java.util.Set.of("normal", "classic", "sukuna").contains(mode)) return 0;
                                     dev.eggio.titan.impact.HandImpactEngine.setMode(context.getSource().getPlayerOrThrow(), mode);
                                     context.getSource().sendFeedback(() -> Text.literal("Titan game mode: " + mode), true);
                                     return 1;
