@@ -8,10 +8,8 @@ import net.minecraft.text.Text;
 
 /** Compact VR control screen with selectable abilities and avatar size controls. */
 public final class TitanMenuScreen extends Screen {
-    private static final String[] ABILITIES = {"cleave", "dismantle", "spiderweb", "world_cut", "shockwave", "pull", "burst", "slam", "repulse", "drill", "quake", "crush"};
+    private static final String[] ABILITIES = {"cleave", "dismantle", "spiderweb", "world_cut"};
     private static final String[] LABELS = {
-            "Ударная волна", "Притяжение", "Разрушительный импульс", "Удар сверху",
-            "Отталкивание", "Бур", "Землетрясение", "Сокрушение",
             "Клив — взмах вниз", "Разделение — взмах вбок", "Паучья сеть — резкий взмах", "Разрез мира — выпад вперёд"
     };
     private double scale = TitanClientSettings.getHeadScale();
@@ -22,6 +20,13 @@ public final class TitanMenuScreen extends Screen {
     protected void init() {
         int center = width / 2;
         int top = Math.max(12, height / 2 - 145);
+        addDrawableChild(ButtonWidget.builder(Text.literal("Режим: " + (TitanClientSettings.getGameMode().equals("classic") ? "Обычный" : "Техники")),
+                b -> {
+                    String mode = TitanClientSettings.getGameMode().equals("classic") ? "sukuna" : "classic";
+                    TitanClientSettings.setGameMode(mode);
+                    sendCommand("titan mode " + mode);
+                    clearAndInit();
+                }).dimensions(center - 105, top - 25, 210, 20).build());
         addDrawableChild(ButtonWidget.builder(Text.literal("Размер −"), b -> changeScale(-0.25))
                 .dimensions(center - 105, top, 100, 20).build());
         addDrawableChild(ButtonWidget.builder(Text.literal("Размер +"), b -> changeScale(0.25))
@@ -77,7 +82,7 @@ public final class TitanMenuScreen extends Screen {
         int top = Math.max(10, height / 2 - 150);
         context.drawCenteredTextWithShadow(textRenderer, "TITAN • VR CONTROL", center, top, 0xFFFFFF);
         context.drawCenteredTextWithShadow(textRenderer,
-                "Свайп вниз / вбок / выпад вперёд активируют техники", center, top + 13, 0xB8C8FF);
+                TitanClientSettings.getGameMode().equals("classic") ? "Триггер: схватить рядом стоящего игрока / ударить" : "Взмах вниз / вбок / выпад вперёд — техники", center, top + 13, 0xB8C8FF);
         super.render(context, mouseX, mouseY, delta);
     }
 
