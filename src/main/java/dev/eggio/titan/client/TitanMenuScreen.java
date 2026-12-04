@@ -36,6 +36,7 @@ public final class TitanMenuScreen extends Screen {
 
     private void changeScale(double amount) {
         scale = Math.max(0.5, Math.min(8.0, scale + amount));
+        TitanClientSettings.setAvatarScale((float) scale);
         sendCommand("titan scale " + scale);
     }
 
