@@ -29,8 +29,17 @@ public final class TitanMenuScreen extends Screen {
 
     public TitanMenuScreen() { super(Text.literal("Titan control")); }
 
+    private float effectiveScale() {
+        float requested = TitanClientSettings.getMenuScalePercent() / 100.0F;
+        // VR can expose a smaller logical viewport than the desktop window.
+        // Fit the whole panel to the available viewport to avoid clipped rows.
+        float fitWidth = Math.max(0.35F, (width - 24.0F) / (3 * BASE_BUTTON_W + 2 * BASE_GAP + 28));
+        float fitHeight = Math.max(0.35F, (height - 24.0F) / 320.0F);
+        return Math.min(requested, Math.min(fitWidth, fitHeight));
+    }
+
     private int scaled(int value) {
-        return Math.max(1, Math.round(value * TitanClientSettings.getMenuScalePercent() / 100.0F));
+        return Math.max(1, Math.round(value * effectiveScale()));
     }
 
     private int panelWidth() { return scaled(3 * BASE_BUTTON_W + 2 * BASE_GAP + 28); }
@@ -226,9 +235,10 @@ public final class TitanMenuScreen extends Screen {
         if (mouseY >= controlsY4 && mouseY < controlsY4 + bh) {
             int col = (int) ((mouseX - x0) / (bw + gap));
             return switch (col) {
-                case 0 -> "Масштаб интерфейса: уменьшить панель на 10%.";
-                case 1 -> "Масштаб интерфейса сейчас " + TitanClientSettings.getMenuScalePercent() + "%.";
-                case 2 -> "Масштаб интерфейса: увеличить панель на 10%.";
+                case 0 -> "Масштаб интерфейса: уменьшить желаемый размер на 10%.";
+                case 1 -> "Размер: " + TitanClientSettings.getMenuScalePercent()
+                        + "%. Если панель не помещается в VR-окно, она автоматически подгоняется под экран.";
+                case 2 -> "Масштаб интерфейса: увеличить желаемый размер на 10%.";
                 default -> "";
             };
         }
