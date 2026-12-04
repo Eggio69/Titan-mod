@@ -59,3 +59,9 @@ The server core no longer directly links Vivecraft classes in its pose adapter, 
 ```bash
 gradle build --stacktrace
 ```
+
+
+### Sniper scope and player aura (new client options)
+- The Titan menu includes a local player-aura toggle. It only changes rendering on the player who enabled it.
+- When the sniper is selected, the Vivecraft `Sprint` action toggles a narrower FOV. On PICO 4 Ultra, bind `Sprint` to a convenient thumbstick click in Vivecraft/SteamVR controller bindings.
+- This is currently a zoom toggle, not smooth analog zoom. Dedicated voxel weapon models and a reticle overlay are still pending.
