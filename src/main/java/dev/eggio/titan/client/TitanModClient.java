@@ -71,9 +71,8 @@ public final class TitanModClient implements ClientModInitializer {
 
             Object vr = invokeStatic("org.vivecraft.client_vr.provider.MCVR", "get");
             Object attackAction = invoke(vr, "getInputAction", "vivecraft.key.attack");
-            Object useAction = invoke(vr, "getInputAction", "vivecraft.key.use");
             boolean attackPressed = Boolean.TRUE.equals(invoke(attackAction, "isButtonPressed"));
-            boolean usePressed = Boolean.TRUE.equals(invoke(useAction, "isButtonPressed"));
+            boolean usePressed = isActionPressed(vr, "vivecraft.key.use");
             String attackHand = handName(invoke(attackAction, "getCurrentHand"));
             boolean leftPressed = attackPressed && "LEFT".equals(attackHand);
             boolean rightPressed = attackPressed && "RIGHT".equals(attackHand);
