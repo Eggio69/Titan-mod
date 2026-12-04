@@ -29,6 +29,16 @@ public final class TitanCommands {
                                     context.getSource().sendFeedback(() -> Text.literal("Titan game mode: " + mode), true);
                                     return 1;
                                 })))
+                        .then(literal("shield").then(argument("mode", com.mojang.brigadier.arguments.StringArgumentType.word())
+                                .suggests((context, builder) -> net.minecraft.command.CommandSource.suggestMatching(java.util.List.of("off", "all", "hammer"), builder))
+                                .executes(context -> {
+                                    String mode = com.mojang.brigadier.arguments.StringArgumentType.getString(context, "mode");
+                                    if (!java.util.Set.of("off", "all", "hammer").contains(mode)) return 0;
+                                    var player = context.getSource().getPlayerOrThrow();
+                                    dev.eggio.titan.impact.HandImpactEngine.setShieldMode(player, mode);
+                                    context.getSource().sendFeedback(() -> Text.literal("Titan shield: " + mode), true);
+                                    return 1;
+                                })))
                         .then(literal("trigger").then(argument("hand", com.mojang.brigadier.arguments.StringArgumentType.word())
                                 .then(argument("pressed", BoolArgumentType.bool()).executes(context -> {
                                     String hand = com.mojang.brigadier.arguments.StringArgumentType.getString(context, "hand");
