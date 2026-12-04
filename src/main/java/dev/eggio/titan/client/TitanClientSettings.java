@@ -1,8 +1,9 @@
 package dev.eggio.titan.client;
 
-/** Client-side preview scale; server settings are still authoritative for world interactions. */
+/** Client-side preview settings. The server remains authoritative for world interactions. */
 public final class TitanClientSettings {
     private static float avatarScale = 3.0F;
+    private static String activeAbility = "shockwave";
 
     private TitanClientSettings() {}
 
@@ -16,5 +17,15 @@ public final class TitanClientSettings {
 
     public static void setAvatarScale(float value) {
         avatarScale = Math.max(0.5F, Math.min(8.0F, value));
+    }
+
+    public static String getActiveAbility() {
+        return activeAbility;
+    }
+
+    public static void setActiveAbility(String value) {
+        if (java.util.Set.of("shockwave", "pull", "burst", "slam").contains(value)) {
+            activeAbility = value;
+        }
     }
 }
