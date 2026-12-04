@@ -1,0 +1,37 @@
+package dev.eggio.titan;
+
+import dev.eggio.titan.config.TitanConfig;
+import dev.eggio.titan.impact.HandImpactEngine;
+import dev.eggio.titan.vr.VrPoseReader;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.network.ServerPlayerEntity;
+
+public final class TitanServer {
+    private TitanServer() {
+    }
+
+    public static void register() {
+        ServerTickEvents.END_SERVER_TICK.register(TitanServer::tick);
+    }
+
+    private static void tick(MinecraftServer server) {
+        TitanConfig config = TitanConfig.get();
+        HandImpactEngine.tickCooldowns();
+        if (!config.enabled) return;
+
+        for (ServerPlayerEntity player : server.getPlayerManager().getPlayerList()) {
+            if (server.getPermissionLevel(player.getGameProfile()) < config.permissionLevel) {
+                HandImpactEngine.forget(player.getUuid());
+                continue;
+            }
+
+            VrPoseReader.VrPoseSnapshot pose = VrPoseReader.read(player);
+            if (pose == null) {
+                HandImpactEngine.forget(player.getUuid());
+                continue;
+            }
+            HandImpactEngine.tick(player, pose, config);
+        }
+    }
+}
