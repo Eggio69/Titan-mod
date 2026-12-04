@@ -17,6 +17,7 @@ public final class TitanClientSettings {
     private static boolean tutorialCompleted;
     private static boolean playerHighlights;
     private static boolean sniperScope;
+    private static String shieldMode = "off";
     private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("titan-client.properties");
 
     private TitanClientSettings() {}
@@ -33,6 +34,7 @@ public final class TitanClientSettings {
                 tutorialCompleted = Boolean.parseBoolean(p.getProperty("tutorialCompleted", "false"));
                 playerHighlights = Boolean.parseBoolean(p.getProperty("playerHighlights", "false"));
                 sniperScope = Boolean.parseBoolean(p.getProperty("sniperScope", "false"));
+                setShieldMode(p.getProperty("shieldMode", "off"));
             } catch (Exception ignored) {
                 avatarScale = 3.0F;
                 activeAbility = "shockwave";
@@ -51,6 +53,7 @@ public final class TitanClientSettings {
         p.setProperty("tutorialCompleted", Boolean.toString(tutorialCompleted));
         p.setProperty("playerHighlights", Boolean.toString(playerHighlights));
         p.setProperty("sniperScope", Boolean.toString(sniperScope));
+        p.setProperty("shieldMode", shieldMode);
         try {
             Files.createDirectories(FILE.getParent());
             try (OutputStream out = Files.newOutputStream(FILE)) {
@@ -86,6 +89,14 @@ public final class TitanClientSettings {
     public static void setPlayerHighlightsEnabled(boolean value) { playerHighlights = value; save(); }
     public static boolean isSniperScopeEnabled() { return sniperScope; }
     public static void setSniperScopeEnabled(boolean value) { sniperScope = value; save(); }
+
+    public static String getShieldMode() { return shieldMode; }
+    public static void setShieldMode(String value) {
+        if (java.util.Set.of("off", "all", "hammer").contains(value)) {
+            shieldMode = value;
+            save();
+        }
+    }
 
     public static boolean areHintsEnabled() { return hintsEnabled; }
     public static void setHintsEnabled(boolean value) {
