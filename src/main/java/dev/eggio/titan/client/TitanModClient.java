@@ -4,11 +4,14 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.util.math.Vec3d;
-import org.vivecraft.api.data.VRPose;
-import org.vivecraft.client_vr.VRState;
-import org.vivecraft.client_vr.provider.ControllerType;
-import org.vivecraft.client_vr.provider.MCVR;
 
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+
+/**
+ * Optional client integration. Vivecraft classes are resolved only at runtime,
+ * so installing Titan on a non-VR client does not cause class-loading failures.
+ */
 public final class TitanModClient implements ClientModInitializer {
     private static final double MENU_TOUCH_DISTANCE = 0.20;
     private static boolean wasOpeningGesture;
@@ -22,13 +25,13 @@ public final class TitanModClient implements ClientModInitializer {
     }
 
     private static void tickMenuGesture(MinecraftClient client) {
-        if (client.player == null || client.world == null || !VRState.VR_RUNNING) {
+        if (client.player == null || client.world == null || !isVrRunning()) {
             wasOpeningGesture = false;
-            wasLeftTrigger = false; wasRightTrigger = false;
+            wasLeftTrigger = false;
+            wasRightTrigger = false;
             return;
         }
 
-        // First-time onboarding is shown once when a player enters a Vivecraft session.
         if (client.currentScreen == null && TitanClientSettings.areHintsEnabled()
                 && !TitanClientSettings.isTutorialCompleted()) {
             TitanClientSettings.setTutorialCompleted(true);
@@ -43,42 +46,93 @@ public final class TitanModClient implements ClientModInitializer {
         }
 
         try {
-            VRPose pose = org.vivecraft.api.client.VRRenderingAPI.instance()
-                    .getWorldRenderPose(client.player);
+            Object renderingApi = invokeStatic(
+                    "org.vivecraft.api.client.VRRenderingAPI", "instance");
+            Object pose = invoke(renderingApi, "getWorldRenderPose", client.player);
             if (pose == null) return;
 
-            var offHand = pose.getOffHand();
-            var mainHand = pose.getMainHand();
+            Object offHand = invoke(pose, "getOffHand");
+            Object mainHand = invoke(pose, "getMainHand");
             if (offHand == null || mainHand == null) return;
 
-            Vec3d leftPos = (pose.isLeftHanded() ? mainHand : offHand).getPos();
-            Vec3d rightPos = (pose.isLeftHanded() ? offHand : mainHand).getPos();
-            boolean handsTouch = leftPos.distanceTo(rightPos) <= MENU_TOUCH_DISTANCE;
+            boolean leftHanded = Boolean.TRUE.equals(invoke(pose, "isLeftHanded"));
+            Vec3d leftPos = vector(invoke(leftHanded ? mainHand : offHand, "getPos"));
+            Vec3d rightPos = vector(invoke(leftHanded ? offHand : mainHand, "getPos"));
+            if (leftPos == null || rightPos == null) return;
 
-            // Vivecraft actions are controller-profile agnostic: SteamVR maps Pico inputs
-            // to this action when the headset is connected through a supported PC-VR runtime.
-            MCVR vr = MCVR.get();
-            var attack = vr == null ? null : vr.getInputAction("vivecraft.key.attack");
-            boolean attackPressed = attack != null && attack.isButtonPressed();
-            boolean leftPressed = attackPressed && attack.getCurrentHand() == ControllerType.LEFT;
-            boolean rightPressed = attackPressed && attack.getCurrentHand() == ControllerType.RIGHT;
+            Object vr = invokeStatic("org.vivecraft.client_vr.provider.MCVR", "get");
+            Object attack = invoke(vr, "getInputAction", "vivecraft.key.attack");
+            boolean attackPressed = Boolean.TRUE.equals(invoke(attack, "isButtonPressed"));
+            boolean leftPressed = attackPressed && "LEFT".equals(handName(invoke(attack, "getCurrentHand")));
+            boolean rightPressed = attackPressed && "RIGHT".equals(handName(invoke(attack, "getCurrentHand")));
             if (leftPressed != wasLeftTrigger) {
-                client.getNetworkHandler().sendChatCommand("titan trigger left " + leftPressed);
+                sendCommand(client, "titan trigger left " + leftPressed);
                 wasLeftTrigger = leftPressed;
             }
             if (rightPressed != wasRightTrigger) {
-                client.getNetworkHandler().sendChatCommand("titan trigger right " + rightPressed);
+                sendCommand(client, "titan trigger right " + rightPressed);
                 wasRightTrigger = rightPressed;
             }
-            var action = vr == null ? null : vr.getInputAction("vivecraft.key.vrinteract");
-            boolean rightTrigger = action != null && action.isButtonPressed()
-                    && action.getCurrentHand() == ControllerType.RIGHT;
-            boolean gesture = handsTouch && rightTrigger;
 
+            Object action = invoke(vr, "getInputAction", "vivecraft.key.vrinteract");
+            boolean rightInteract = Boolean.TRUE.equals(invoke(action, "isButtonPressed"))
+                    && "RIGHT".equals(handName(invoke(action, "getCurrentHand")));
+            boolean gesture = leftPos.distanceTo(rightPos) <= MENU_TOUCH_DISTANCE && rightInteract;
             if (gesture && !wasOpeningGesture) client.setScreen(new TitanMenuScreen());
             wasOpeningGesture = gesture;
         } catch (Throwable ignored) {
-            // Vivecraft may be between VR initialization and tracking frames.
+            // Vivecraft is optional and may be absent or still initializing.
         }
+    }
+
+    private static boolean isVrRunning() {
+        try {
+            Class<?> state = Class.forName("org.vivecraft.client_vr.VRState");
+            Field field = state.getField("VR_RUNNING");
+            return field.getBoolean(null);
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    private static String handName(Object hand) {
+        return hand == null ? "" : hand.toString();
+    }
+
+    private static Vec3d vector(Object value) {
+        return value instanceof Vec3d vec ? vec : null;
+    }
+
+    private static Object invokeStatic(String className, String methodName, Object... args)
+            throws ReflectiveOperationException {
+        Class<?> type = Class.forName(className);
+        return invokeMethod(null, type, methodName, args);
+    }
+
+    private static Object invoke(Object target, String methodName, Object... args)
+            throws ReflectiveOperationException {
+        if (target == null) return null;
+        return invokeMethod(target, target.getClass(), methodName, args);
+    }
+
+    private static Object invokeMethod(Object target, Class<?> type, String methodName, Object... args)
+            throws ReflectiveOperationException {
+        for (Method method : type.getMethods()) {
+            if (!method.getName().equals(methodName) || method.getParameterCount() != args.length) continue;
+            Class<?>[] parameterTypes = method.getParameterTypes();
+            boolean matches = true;
+            for (int i = 0; i < parameterTypes.length; i++) {
+                if (args[i] != null && !parameterTypes[i].isAssignableFrom(args[i].getClass())) {
+                    matches = false;
+                    break;
+                }
+            }
+            if (matches) return method.invoke(target, args);
+        }
+        throw new NoSuchMethodException(type.getName() + "#" + methodName);
+    }
+
+    private static void sendCommand(MinecraftClient client, String command) {
+        if (client.getNetworkHandler() != null) client.getNetworkHandler().sendChatCommand(command);
     }
 }
