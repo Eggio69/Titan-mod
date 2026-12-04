@@ -1,31 +1,86 @@
 package dev.eggio.titan.client;
 
-/** Client-side preview settings. The server remains authoritative for world interactions. */
+import net.fabricmc.loader.api.FabricLoader;
+
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Properties;
+
+/** Persistent client-side preview, tutorial and ability settings. */
 public final class TitanClientSettings {
     private static float avatarScale = 3.0F;
     private static String activeAbility = "shockwave";
+    private static boolean hintsEnabled = true;
+    private static boolean tutorialCompleted;
+    private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("titan-client.properties");
 
     private TitanClientSettings() {}
 
-    public static float getHeadScale() {
-        return avatarScale;
+    public static void load() {
+        Properties p = new Properties();
+        if (Files.exists(FILE)) {
+            try (InputStream in = Files.newInputStream(FILE)) {
+                p.load(in);
+                avatarScale = clamp(Float.parseFloat(p.getProperty("avatarScale", "3.0")));
+                setActiveAbility(p.getProperty("activeAbility", "shockwave"));
+                hintsEnabled = Boolean.parseBoolean(p.getProperty("hintsEnabled", "true"));
+                tutorialCompleted = Boolean.parseBoolean(p.getProperty("tutorialCompleted", "false"));
+            } catch (Exception ignored) {
+                avatarScale = 3.0F;
+                activeAbility = "shockwave";
+                hintsEnabled = true;
+                tutorialCompleted = false;
+            }
+        }
     }
 
-    public static float getHandScale() {
-        return Math.max(0.25F, avatarScale * 0.45F);
+    private static void save() {
+        Properties p = new Properties();
+        p.setProperty("avatarScale", Float.toString(avatarScale));
+        p.setProperty("activeAbility", activeAbility);
+        p.setProperty("hintsEnabled", Boolean.toString(hintsEnabled));
+        p.setProperty("tutorialCompleted", Boolean.toString(tutorialCompleted));
+        try {
+            Files.createDirectories(FILE.getParent());
+            try (OutputStream out = Files.newOutputStream(FILE)) {
+                p.store(out, "Titan client settings");
+            }
+        } catch (Exception ignored) {
+            // Keep the current session usable if the config directory is read-only.
+        }
     }
 
+    private static float clamp(float value) {
+        return Math.max(0.5F, Math.min(8.0F, value));
+    }
+
+    public static float getHeadScale() { return avatarScale; }
+    public static float getHandScale() { return Math.max(0.25F, avatarScale * 0.45F); }
     public static void setAvatarScale(float value) {
-        avatarScale = Math.max(0.5F, Math.min(8.0F, value));
+        avatarScale = clamp(value);
+        save();
     }
 
-    public static String getActiveAbility() {
-        return activeAbility;
-    }
-
+    public static String getActiveAbility() { return activeAbility; }
     public static void setActiveAbility(String value) {
         if (java.util.Set.of("shockwave", "pull", "burst", "slam").contains(value)) {
             activeAbility = value;
+            save();
         }
+    }
+
+    public static boolean areHintsEnabled() { return hintsEnabled; }
+    public static void setHintsEnabled(boolean value) {
+        hintsEnabled = value;
+        if (!value) tutorialCompleted = true;
+        save();
+    }
+
+    public static boolean isTutorialCompleted() { return tutorialCompleted; }
+    public static void setTutorialCompleted(boolean value) {
+        tutorialCompleted = value;
+        save();
     }
 }
