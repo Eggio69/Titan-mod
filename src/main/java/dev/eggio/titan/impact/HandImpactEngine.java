@@ -3,6 +3,7 @@ package dev.eggio.titan.impact;
 import dev.eggio.titan.config.TitanConfig;
 import dev.eggio.titan.vr.VrPoseReader.VrPoseSnapshot;
 import net.minecraft.block.BlockState;
+import net.minecraft.particle.BlockStateParticleEffect;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.BlockPos;
@@ -359,8 +360,6 @@ public final class HandImpactEngine {
             world.spawnParticles(net.minecraft.particle.ParticleTypes.END_ROD,
                     end.x, end.y, end.z, 3, 0.04, 0.04, 0.04, 0.0);
         }
-        world.spawnParticles(net.minecraft.particle.ParticleTypes.FLASH,
-                origin.x, origin.y, origin.z, 1, 0, 0, 0, 0);
     }
 
     private static void hammerImpact(ServerPlayerEntity source, Vec3d center, Vec3d direction,
@@ -391,9 +390,10 @@ public final class HandImpactEngine {
         int particles = Math.min(72, 8 + (int) (scale * 4 * power));
         world.spawnParticles(net.minecraft.particle.ParticleTypes.CLOUD,
                 center.x, center.y, center.z, particles, radius * 0.28, 0.08 + power * 0.04, radius * 0.28, 0.025 + power * 0.015);
-        world.spawnParticles(net.minecraft.particle.ParticleTypes.BLOCK,
-                center.x, center.y, center.z, particles / 2, radius * 0.2, 0.12, radius * 0.2, 0.08 + power * 0.025,
-                net.minecraft.block.Blocks.DEEPSLATE.getDefaultState());
+        world.spawnParticles(new BlockStateParticleEffect(net.minecraft.particle.ParticleTypes.BLOCK,
+                        net.minecraft.block.Blocks.DEEPSLATE.getDefaultState()),
+                center.x, center.y, center.z, particles / 2,
+                radius * 0.2, 0.12, radius * 0.2, 0.08 + power * 0.025);
         if (config.breakBlocks && config.blockRadius > 0) {
             int blockRadius = Math.min(8, (int) Math.ceil(config.blockRadius * scale / 3.0));
             breakBlocks(world, source, center, blockRadius, config.protectBlockEntities);
