@@ -23,7 +23,8 @@ public final class TitanConfig {
     public double impactThreshold = 0.82;
     public double knockbackStrength = 2.4;
     public double verticalKnockback = 0.45;
-    public String activeAbility = "shockwave";
+    public String activeAbility = "cleave";
+    public String gameMode = "sukuna";
     public int impactCooldownTicks = 12;
     public boolean breakBlocks = true;
     public boolean launchPlayers = true;
@@ -78,7 +79,8 @@ public final class TitanConfig {
         knockbackStrength = clamp(knockbackStrength, 0.0, 8.0);
         verticalKnockback = clamp(verticalKnockback, 0.0, 3.0);
         impactCooldownTicks = clamp(impactCooldownTicks, 1, 200);
-        if (!java.util.Set.of("shockwave", "pull", "burst", "slam", "repulse", "drill", "quake", "crush", "cleave", "dismantle", "spiderweb", "world_cut").contains(activeAbility)) activeAbility = "shockwave";
+        if (!java.util.Set.of("shockwave", "pull", "burst", "slam", "repulse", "drill", "quake", "crush", "cleave", "dismantle", "spiderweb", "world_cut").contains(activeAbility)) activeAbility = "cleave";
+        if (!java.util.Set.of("classic", "sukuna").contains(gameMode)) gameMode = "sukuna";
     }
 
     private static int clamp(int value, int min, int max) {
