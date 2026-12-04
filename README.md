@@ -1,58 +1,57 @@
 # Titan Mod
 
-Admin-only giant VR avatars for Minecraft **1.21.11 Fabric**, integrated with **Vivecraft 1.21.11-1.3.15**.
+Admin-only giant VR gameplay for Minecraft **1.21.11 Fabric**. The server gameplay module is designed to run without requiring Titan on every player's client. Vivecraft is an optional integration and is required only for the VR player whose tracked poses drive the titan.
+
+## Installation model
+
+### Dedicated server
+Install:
+- Fabric Loader for Minecraft 1.21.11
+- Fabric API
+- Titan Mod
+
+Install Vivecraft's server-side integration if VR pose support is required. Titan no longer declares Vivecraft as a mandatory Fabric dependency: without its server API the mod loads safely, but VR-driven features remain inactive.
+
+### Players without Titan installed
+Ordinary players do not need Titan installed to join. They receive normal Minecraft server-side effects such as knockback, block changes and vanilla particles.
+
+### Optional client installation
+A player who installs Titan on the client gets the local Titan menu, onboarding and Vivecraft avatar scaling. Client classes resolve Vivecraft reflectively and safely stay inactive if Vivecraft is absent.
+
+**Custom client-only 3D effects are a separate optional visual layer and are not yet implemented in this build.** Until that layer is added, all players see the same server-spawned vanilla particles.
 
 ## Current implementation
 
-- Fabric 1.21.11 project scaffold and GitHub Actions build workflow.
-- Vivecraft server API adapter reads world-space head, off-hand and main-hand positions.
-- JSON server configuration at `config/titan-mod.json`; client preferences at `config/titan-client.properties`.
+- Server-authoritative permissions, impact calculations, grab/throw logic and block changes.
+- Optional reflective Vivecraft server API adapter: absence or API linkage failure returns no VR pose instead of crashing server startup.
 - OP-only commands: `/titan reload`, `/titan enable`, `/titan scale`, `/titan headscale`, `/titan handscale`, `/titan radius`, `/titan force`, `/titan threshold`, `/titan ability`, `/titan breakblocks`, `/titan launchplayers`, `/titan protectblockentities`.
-- Server-side hand trajectory detection with independent left/right cooldowns and direction-based technique triggers.
-- Per-player Classic/Sukuna mode and per-player ability selection.
-- Client mixins enlarge the head and both separate controller-tracked hand model parts.
-- Hand geometry keeps Vivecraft's normal player-skin texture and UV mapping.
-- A VR hand-touch gesture opens a control screen: touch the left palm with the right hand while holding the right-hand VR Interact action.
-- The menu switches between Classic mode (grab/throw or punch with a controller trigger) and Sukuna mode (gesture-based techniques: Cleave, Dismantle, Spiderweb and World Cut).
-- Gesture attacks now emit a capped, short-lived vanilla-particle slash trail: up to 18 bright trail points, sparse impact sparks, one sweep cue and a small cloud puff. No custom shader, texture atlas, per-frame mesh or permanent particle emitter is used.
-- Visual particles are spawned only when an attack is launched; the count is bounded per attack to keep the effect inexpensive.
-- First-time VR onboarding explains the hand gesture and menu. Hints can be disabled or re-enabled and reopened from the Titan menu.
-- Controller input is read through Vivecraft's named VR Interact action rather than a hard-coded Pico button. This is the intended route for Pico 4 Ultra controllers when the PC-VR streaming/runtime exposes them to Vivecraft/SteamVR; users may need to map VR Interact to a convenient physical button in Vivecraft/SteamVR bindings.
-- Configurable player knockback and spherical block-breaking radius; pull/repulse/crush avoid block damage, while drill focuses block breaking into a one-block radius.
+- Independent left/right hand trajectory detection and cooldowns.
+- Classic mode: grab, move and throw nearby players, or punch them.
+- Sukuna mode: Cleave, Dismantle, Spiderweb and World Cut gesture attacks.
+- Additional server ability IDs: shockwave, pull, burst, slam, repulse, drill, quake and crush.
+- Configurable player knockback and spherical block-breaking radius.
 - Unbreakable blocks, world-border checks and block entities are filtered by default.
+- Bounded vanilla particle trails, emitted only when a technique is launched.
+- Optional client menu, first-run tutorial and avatar model mixins.
+- Vivecraft is listed as suggested, not required, in Fabric metadata.
 
-## Pico 4 Ultra compatibility notes
+## PICO 4 Ultra
 
-Titan does not directly poll Pico-specific hardware buttons. Vivecraft provides an action-based input layer, and Titan listens to `vivecraft.key.vrinteract`. For Pico 4 Ultra used with a PC, the headset/controllers must first be visible to the PC VR runtime used by the installed Vivecraft build. If the controller profile does not bind VR Interact, open Vivecraft/SteamVR controller bindings and assign that action to a controller button. The exact streaming/runtime path depends on the user's Pico PC connection software and setup.
+Titan does not poll Pico-specific hardware buttons. Vivecraft exposes controller actions; the PC VR runtime must first make the Pico controllers available to Vivecraft. Bind Vivecraft's VR Interact action to a convenient controller button if necessary.
 
-This is not a standalone Pico headset build; Titan is a Fabric mod for Minecraft Java on a PC with Vivecraft.
+This is not a standalone Pico headset build. Minecraft Java runs on a PC with Vivecraft.
 
-## Important status note
+## Safety and compatibility status
 
-This is an early development build. Source changes need CI confirmation and in-game Vivecraft testing. The split-arm model must be selected by Vivecraft. A successful Gradle build does not prove controller mappings or visual behavior in the headset.
+The server core no longer directly links Vivecraft classes in its pose adapter, and the client integration resolves Vivecraft at runtime. This substantially reduces missing-dependency class-loading failures, but it does not prove compatibility with every Vivecraft build or every other mod. Test on a staging server before production use.
 
-## Documents
-
-- [Mod concept](MOD_CONCEPT.md)
-- [Development log](DEVELOPMENT_LOG.md)
-- [Example configuration](docs/titan-mod.example.json)
-
-## Build environment
+## Build
 
 - JDK 21
 - Gradle 9.2.1
-- Fabric Loom 1.14.7 remapping plugin
-- Minecraft 1.21.11 / Yarn mappings
-- Fabric Loader and Fabric API versions are pinned in `gradle.properties`
-
-Run:
+- Minecraft 1.21.11 / Fabric
+- Fabric Loom 1.14.7
 
 ```bash
 gradle build --stacktrace
 ```
-
-The CI workflow runs the same build on pushes and pull requests. Successful runs upload the JAR as the `titan-mod-1.21.11-fabric` artifact for 14 days.
-
-## Architecture
-
-Avatar rendering and onboarding are client-side. Permissions, impact calculations, and block changes are server-authoritative. Slash particles use Minecraft’s built-in particle renderer and a fixed per-attack budget. Vivecraft must be present on the server and clients using Titan's VR features.
