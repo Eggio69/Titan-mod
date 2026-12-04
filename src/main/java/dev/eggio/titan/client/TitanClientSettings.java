@@ -70,7 +70,7 @@ public final class TitanClientSettings {
     public static String getGameMode() { return gameMode; }
     public static void setGameMode(String value) { if (java.util.Set.of("classic", "sukuna").contains(value)) { gameMode = value; save(); } }
     public static void setActiveAbility(String value) {
-        if (java.util.Set.of("shockwave", "pull", "burst", "slam", "repulse", "drill", "quake", "crush", "cleave", "dismantle", "spiderweb", "world_cut").contains(value)) {
+        if (java.util.Set.of("shockwave", "pull", "burst", "slam", "repulse", "drill", "quake", "crush", "cleave", "dismantle", "spiderweb", "world_cut", "sniper", "hammer").contains(value)) {
             activeAbility = value;
             save();
         }
