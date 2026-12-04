@@ -25,8 +25,7 @@ public final class TitanCommands {
                                 .executes(context -> {
                                     String mode = com.mojang.brigadier.arguments.StringArgumentType.getString(context, "name");
                                     if (!java.util.Set.of("classic", "sukuna").contains(mode)) return 0;
-                                    TitanConfig.get().gameMode = mode;
-                                    TitanConfig.save();
+                                    dev.eggio.titan.impact.HandImpactEngine.setMode(context.getSource().getPlayerOrThrow(), mode);
                                     context.getSource().sendFeedback(() -> Text.literal("Titan game mode: " + mode), true);
                                     return 1;
                                 })))
