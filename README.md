@@ -12,10 +12,10 @@ Admin-only giant VR avatars for Minecraft **1.21.11 Fabric**, integrated with **
 - Client mixins enlarge the head and both separate controller-tracked hand model parts.
 - Hand geometry keeps Vivecraft's normal player-skin texture and UV mapping.
 - A VR hand-touch gesture opens a control screen: touch the left palm with the right hand while holding the right-hand VR Interact action.
-- The menu offers avatar-size controls and four selectable hand abilities: shockwave, pull, burst and slam.
+- The menu offers avatar-size controls and eight selectable hand abilities: shockwave (radial push), pull (draw players inward), burst (larger block/player radius), slam (strong vertical launch), repulse (strong outward push), drill (focused block break), quake (wider ground impact) and crush (strong player impact without block breaking).
 - First-time VR onboarding explains the hand gesture and menu. Hints can be disabled or re-enabled and reopened from the Titan menu.
 - Controller input is read through Vivecraft's named VR Interact action rather than a hard-coded Pico button. This is the intended route for Pico 4 Ultra controllers when the PC-VR streaming/runtime exposes them to Vivecraft/SteamVR; users may need to map VR Interact to a convenient physical button in Vivecraft/SteamVR bindings.
-- Configurable player knockback and spherical block-breaking radius.
+- Configurable player knockback and spherical block-breaking radius; pull/repulse/crush avoid block damage, while drill focuses block breaking into a one-block radius.
 - Unbreakable blocks, world-border checks and block entities are filtered by default.
 
 ## Pico 4 Ultra compatibility notes
