@@ -1,5 +1,5 @@
 {
-  "required": true,
+  "required": false,
   "minVersion": "0.8",
   "package": "dev.eggio.titan.mixin.client",
   "compatibilityLevel": "JAVA_21",
@@ -8,6 +8,6 @@
     "VRPlayerArmsMixin"
   ],
   "injectors": {
-    "defaultRequire": 1
+    "defaultRequire": 0
   }
 }
