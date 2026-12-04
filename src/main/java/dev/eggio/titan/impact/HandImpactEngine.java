@@ -63,9 +63,13 @@ public final class HandImpactEngine {
         ServerWorld world = (ServerWorld) source.getEntityWorld();
         double intensity = Math.min(1.0, handSpeed / Math.max(0.01, config.impactThreshold * 2.0));
         double strength = config.knockbackStrength * intensity;
+        String ability = config.activeAbility;
 
         if (config.launchPlayers && strength > 0) {
             double radius = Math.max(1.0, config.blockRadius + 1.5);
+            if ("burst".equals(ability)) radius *= 1.8;
+            if ("pull".equals(ability)) strength *= 0.75;
+            if ("slam".equals(ability)) strength *= 1.15;
             Box area = new Box(center.x - radius, center.y - radius, center.z - radius,
                     center.x + radius, center.y + radius, center.z + radius);
             for (ServerPlayerEntity target : world.getEntitiesByClass(
@@ -76,10 +80,12 @@ public final class HandImpactEngine {
                 if (distance > radius || distance < 0.001) continue;
 
                 Vec3d direction = delta.normalize();
+                if ("pull".equals(ability)) direction = direction.multiply(-1.0);
                 double falloff = 1.0 - Math.min(1.0, distance / radius);
                 Vec3d impulse = direction.multiply(strength * (0.35 + falloff));
                 target.addVelocity(impulse.x,
-                        Math.max(config.verticalKnockback * intensity, impulse.y + config.verticalKnockback * intensity),
+                        Math.max(("slam".equals(ability) ? config.verticalKnockback * 2.2 : config.verticalKnockback) * intensity,
+                                impulse.y + config.verticalKnockback * intensity),
                         impulse.z);
             }
         }
