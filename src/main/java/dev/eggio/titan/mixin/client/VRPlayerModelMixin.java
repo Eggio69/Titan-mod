@@ -1,5 +1,6 @@
 package dev.eggio.titan.mixin.client;
 
+import dev.eggio.titan.client.TitanClientSettings;
 import net.minecraft.client.model.ModelPart;
 import net.minecraft.client.render.entity.state.PlayerEntityRenderState;
 import org.spongepowered.asm.mixin.Final;
@@ -9,9 +10,9 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.vivecraft.client.extensions.EntityRenderStateExtension;
-import org.vivecraft.client.render.VRPlayerModel;\nimport dev.eggio.titan.client.TitanClientSettings;
+import org.vivecraft.client.render.VRPlayerModel;
 
-/** Scales the head and hat on Vivecraft's own VR player model. */
+/** Scales the head and hat while leaving Vivecraft's original player skin texture untouched. */
 @Mixin(VRPlayerModel.class)
 public abstract class VRPlayerModelMixin {
     @Shadow @Final public ModelPart head;
