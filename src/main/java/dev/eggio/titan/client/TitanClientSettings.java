@@ -65,7 +65,7 @@ public final class TitanClientSettings {
 
     public static String getActiveAbility() { return activeAbility; }
     public static void setActiveAbility(String value) {
-        if (java.util.Set.of("shockwave", "pull", "burst", "slam", "repulse", "drill", "quake", "crush").contains(value)) {
+        if (java.util.Set.of("shockwave", "pull", "burst", "slam", "repulse", "drill", "quake", "crush", "cleave", "dismantle", "spiderweb", "world_cut").contains(value)) {
             activeAbility = value;
             save();
         }
