@@ -81,8 +81,9 @@ public final class HandImpactEngine {
         boolean wasPressed = left ? state.left : state.right;
         if (left) { state.left = pressed; state.leftJustPressed = pressed && !wasPressed; } else { state.right = pressed; state.rightJustPressed = pressed && !wasPressed; }
         if (!pressed && wasPressed) {
-            GrabState grab = GRABS.remove(id);
-            if (grab != null) {
+            GrabState grab = GRABS.get(id);
+            if (grab != null && grab.left == left) {
+                GRABS.remove(id);
                 ServerPlayerEntity target = player.getEntityWorld() instanceof ServerWorld world
                         ? world.getServer().getPlayerManager().getPlayer(grab.target) : null;
                 if (target != null) {
@@ -191,6 +192,7 @@ public final class HandImpactEngine {
         double intensity = Math.min(1.0, speed / Math.max(0.01, config.impactThreshold * 2.0));
         int samples = Math.max(1, (int) Math.ceil(start.distanceTo(end) * 3.0));
         double hitRadius = 0.85;
+        spawnSlashVisual(world, start, end, vertical);
         for (int i = 0; i <= samples; i++) {
             Vec3d point = start.lerp(end, i / (double) samples);
             Box area = new Box(point.x - hitRadius, point.y - hitRadius, point.z - hitRadius,
@@ -218,7 +220,7 @@ public final class HandImpactEngine {
         ServerWorld world = (ServerWorld) source.getEntityWorld();
         double intensity = Math.min(1.0, handSpeed / Math.max(0.01, config.impactThreshold * 2.0));
         double strength = config.knockbackStrength * intensity;
-        String ability = config.activeAbility;
+        String ability = PLAYER_ABILITIES.getOrDefault(source.getUuid(), config.activeAbility);
 
         if (config.launchPlayers && strength > 0) {
             double radius = Math.max(1.0, config.blockRadius + 1.5);
@@ -258,6 +260,25 @@ public final class HandImpactEngine {
         }
     }
 
+    private static void spawnSlashVisual(ServerWorld world, Vec3d start, Vec3d end, boolean vertical) {
+        // A capped, one-shot trail: at most 18 bright points plus a small impact cue.
+        double length = start.distanceTo(end);
+        int points = Math.max(2, Math.min(18, (int) Math.ceil(length * 2.2)));
+        for (int i = 0; i <= points; i++) {
+            Vec3d point = start.lerp(end, i / (double) points);
+            world.spawnParticles(net.minecraft.particle.ParticleTypes.END_ROD,
+                    point.x, point.y, point.z, 1, 0.0, 0.0, 0.0, 0.0);
+            if ((i & 2) == 0) {
+                world.spawnParticles(net.minecraft.particle.ParticleTypes.CRIT,
+                        point.x, point.y, point.z, 1, 0.015, 0.015, 0.015, 0.0);
+            }
+        }
+        world.spawnParticles(net.minecraft.particle.ParticleTypes.SWEEP_ATTACK,
+                end.x, end.y, end.z, 1, 0.0, 0.0, 0.0, 0.0);
+        world.spawnParticles(net.minecraft.particle.ParticleTypes.CLOUD,
+                end.x, end.y, end.z, 5, 0.10, 0.08, 0.10, 0.015);
+    }
+
     private static void breakBlocks(ServerWorld world, ServerPlayerEntity source,
                                     Vec3d center, int radius, boolean protectBlockEntities) {
         BlockPos origin = BlockPos.ofFloored(center);
@@ -279,7 +300,12 @@ public final class HandImpactEngine {
         }
     }
 
-    private static final class TriggerState { private boolean left; private boolean right; }
+    private static final class TriggerState {
+        private boolean left;
+        private boolean right;
+        private boolean leftJustPressed;
+        private boolean rightJustPressed;
+    }
     private static final class GrabState {
         private final UUID target; private final boolean left;
         private Vec3d previousLeft; private Vec3d previousRight;
