@@ -123,6 +123,16 @@ public final class TitanModClient implements ClientModInitializer {
         }
     }
 
+    private static boolean isActionPressed(Object vr, String actionName) {
+        try {
+            Object action = invoke(vr, "getInputAction", actionName);
+            return Boolean.TRUE.equals(invoke(action, "isButtonPressed"));
+        } catch (Throwable ignored) {
+            // Some Vivecraft builds may not expose every optional action.
+            return false;
+        }
+    }
+
     private static void tickPlayerHighlights(MinecraftClient client) {
         if (client.world == null || client.player == null) return;
         boolean enabled = TitanClientSettings.arePlayerHighlightsEnabled();
