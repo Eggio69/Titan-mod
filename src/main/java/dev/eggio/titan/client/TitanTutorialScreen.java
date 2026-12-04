@@ -39,8 +39,9 @@ public final class TitanTutorialScreen extends Screen {
         context.drawCenteredTextWithShadow(textRenderer, "Коснись левой ладони правой рукой + VR Interact", c, y + 40, 0xE8E8E8);
         context.drawCenteredTextWithShadow(textRenderer, "Так открывается меню размера и способностей", c, y + 56, 0xE8E8E8);
         context.drawCenteredTextWithShadow(textRenderer, "В меню выбери способность и настрой размер", c, y + 72, 0xE8E8E8);
-        context.drawCenteredTextWithShadow(textRenderer, "Если кнопка не срабатывает — назначь VR Interact", c, y + 94, 0xB8C8FF);
-        context.drawCenteredTextWithShadow(textRenderer, "на удобную кнопку в настройках Vivecraft / SteamVR", c, y + 108, 0xB8C8FF);
+        context.drawCenteredTextWithShadow(textRenderer, "PICO 4 Ultra: назначь Sprint на нажатие стика", c, y + 94, 0xB8C8FF);
+        context.drawCenteredTextWithShadow(textRenderer, "со снайперкой стик переключает приближение прицела", c, y + 108, 0xB8C8FF);
+        context.drawCenteredTextWithShadow(textRenderer, "Ауру игроков можно включить отдельно в меню Titan", c, y + 122, 0xD4B8FF);
         super.render(context, mouseX, mouseY, delta);
     }
 
