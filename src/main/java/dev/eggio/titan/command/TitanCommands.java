@@ -5,6 +5,7 @@ import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import dev.eggio.titan.config.TitanConfig;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.minecraft.text.Text;
 
 import static net.minecraft.server.command.CommandManager.argument;
 import static net.minecraft.server.command.CommandManager.literal;
@@ -20,7 +21,7 @@ public final class TitanCommands {
                         .then(literal("reload").executes(context -> {
                             TitanConfig.load();
                             context.getSource().sendFeedback(() ->
-                                    net.minecraft.text.Text.literal("Titan Mod config reloaded."), false);
+                                    Text.literal("Titan Mod config reloaded."), false);
                             return 1;
                         }))
                         .then(literal("enable").then(argument("enabled", BoolArgumentType.bool())
@@ -29,7 +30,7 @@ public final class TitanCommands {
                                     config.enabled = BoolArgumentType.getBool(context, "enabled");
                                     TitanConfig.save();
                                     context.getSource().sendFeedback(() ->
-                                            net.minecraft.text.Text.literal("Titan Mod enabled: " + config.enabled), true);
+                                            Text.literal("Titan Mod enabled: " + config.enabled), true);
                                     return 1;
                                 })))
                         .then(literal("scale").then(argument("value", DoubleArgumentType.doubleArg(0.5, 8.0))
@@ -39,7 +40,25 @@ public final class TitanCommands {
                                     config.headScale = config.avatarScale;
                                     TitanConfig.save();
                                     context.getSource().sendFeedback(() ->
-                                            net.minecraft.text.Text.literal("Titan scale: " + config.avatarScale), true);
+                                            Text.literal("Titan scale: " + config.avatarScale), true);
+                                    return 1;
+                                })))
+                        .then(literal("headscale").then(argument("value", DoubleArgumentType.doubleArg(0.5, 8.0))
+                                .executes(context -> {
+                                    TitanConfig config = TitanConfig.get();
+                                    config.headScale = DoubleArgumentType.getDouble(context, "value");
+                                    TitanConfig.save();
+                                    context.getSource().sendFeedback(() ->
+                                            Text.literal("Titan head scale: " + config.headScale), true);
+                                    return 1;
+                                })))
+                        .then(literal("handscale").then(argument("value", DoubleArgumentType.doubleArg(0.25, 4.0))
+                                .executes(context -> {
+                                    TitanConfig config = TitanConfig.get();
+                                    config.handScale = DoubleArgumentType.getDouble(context, "value");
+                                    TitanConfig.save();
+                                    context.getSource().sendFeedback(() ->
+                                            Text.literal("Titan hand scale: " + config.handScale), true);
                                     return 1;
                                 })))
                         .then(literal("radius").then(argument("value", IntegerArgumentType.integer(0, 8))
@@ -48,7 +67,7 @@ public final class TitanCommands {
                                     config.blockRadius = IntegerArgumentType.getInteger(context, "value");
                                     TitanConfig.save();
                                     context.getSource().sendFeedback(() ->
-                                            net.minecraft.text.Text.literal("Impact radius: " + config.blockRadius), true);
+                                            Text.literal("Impact radius: " + config.blockRadius), true);
                                     return 1;
                                 })))
                         .then(literal("force").then(argument("value", DoubleArgumentType.doubleArg(0.0, 8.0))
@@ -57,7 +76,7 @@ public final class TitanCommands {
                                     config.knockbackStrength = DoubleArgumentType.getDouble(context, "value");
                                     TitanConfig.save();
                                     context.getSource().sendFeedback(() ->
-                                            net.minecraft.text.Text.literal("Impact force: " + config.knockbackStrength), true);
+                                            Text.literal("Impact force: " + config.knockbackStrength), true);
                                     return 1;
                                 })))
                         .then(literal("threshold").then(argument("value", DoubleArgumentType.doubleArg(0.15, 4.0))
@@ -66,9 +85,36 @@ public final class TitanCommands {
                                     config.impactThreshold = DoubleArgumentType.getDouble(context, "value");
                                     TitanConfig.save();
                                     context.getSource().sendFeedback(() ->
-                                            net.minecraft.text.Text.literal("Hand impact threshold: " + config.impactThreshold), true);
+                                            Text.literal("Hand impact threshold: " + config.impactThreshold), true);
                                     return 1;
-                                }))
-                        )));
+                                })))
+                        .then(literal("breakblocks").then(argument("enabled", BoolArgumentType.bool())
+                                .executes(context -> {
+                                    TitanConfig config = TitanConfig.get();
+                                    config.breakBlocks = BoolArgumentType.getBool(context, "enabled");
+                                    TitanConfig.save();
+                                    context.getSource().sendFeedback(() ->
+                                            Text.literal("Titan block breaking: " + config.breakBlocks), true);
+                                    return 1;
+                                })))
+                        .then(literal("launchplayers").then(argument("enabled", BoolArgumentType.bool())
+                                .executes(context -> {
+                                    TitanConfig config = TitanConfig.get();
+                                    config.launchPlayers = BoolArgumentType.getBool(context, "enabled");
+                                    TitanConfig.save();
+                                    context.getSource().sendFeedback(() ->
+                                            Text.literal("Titan player knockback: " + config.launchPlayers), true);
+                                    return 1;
+                                })))
+                        .then(literal("protectblockentities").then(argument("enabled", BoolArgumentType.bool())
+                                .executes(context -> {
+                                    TitanConfig config = TitanConfig.get();
+                                    config.protectBlockEntities = BoolArgumentType.getBool(context, "enabled");
+                                    TitanConfig.save();
+                                    context.getSource().sendFeedback(() ->
+                                            Text.literal("Protect block entities: " + config.protectBlockEntities), true);
+                                    return 1;
+                                })))
+                ));
     }
 }
