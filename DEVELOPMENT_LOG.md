@@ -135,3 +135,10 @@
 - Disabled Titan's optional Vivecraft renderer mixins in the mixin config. The reflective VR pose/input integration remains, with failures guarded by exception handling.
 - This is a crash-isolation fix, not a confirmed root-cause diagnosis: the user's crash report/latest.log is still needed to identify the exact exception.
 - CI build and in-game VR transition test are pending.
+
+
+## Stage 26 — Safe custom VR head and hands
+- Replaced hard-linked Vivecraft mixin classes/interfaces with soft-targeted optional mixins (`@Pseudo`, string targets, no Vivecraft class imports).
+- Re-enabled head and separate-hand scaling for Vivecraft renderers. The mixins use optional injections (`require=0`) and reflective VR-state detection; failures skip scaling instead of crashing the VR transition.
+- If the target renderer or method differs in a Vivecraft build, normal Vivecraft rendering remains available; Titan's custom scaling may be skipped on that version.
+- CI compilation and actual in-game VR testing are pending. This change is intended to preserve custom-sized head/hands while reducing crash risk; it is not yet hardware-verified.
