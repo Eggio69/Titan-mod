@@ -6,21 +6,48 @@ import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.text.Text;
 
-/** Compact VR control screen with selectable abilities and avatar size controls. */
+/** Pixel-styled VR control panel. */
 public final class TitanMenuScreen extends Screen {
     private static final String[] ABILITIES = {"cleave", "dismantle", "spiderweb", "world_cut", "sniper", "hammer"};
+    private static final String[] ICONS = {"✦", "◇", "▦", "⌁", "◎", "▣"};
     private static final String[] LABELS = {
-            "Клив — взмах вниз", "Разделение — взмах вбок", "Паучья сеть — резкий взмах", "Разрез мира — выпад вперёд", "Снайперская винтовка — нажать триггер", "Тяжёлый молот — удар вниз"
+            "Клив", "Разделение", "Паучья сеть", "Разрез мира", "Снайперский режим", "Молот"
     };
-    private double scale = TitanClientSettings.getHeadScale();
+    private static final String[] DESCRIPTIONS = {
+            "Выбранная способность активируется жестом руки.",
+            "Выбранная способность активируется жестом руки.",
+            "Выбранная способность активируется жестом руки.",
+            "Выбранная способность активируется жестом руки.",
+            "Режим прицела; клавиша Sprint переключает приближение.",
+            "Выбранная способность активируется движением руки."
+    };
+
+    private static final int GRID_COLUMNS = 3;
+    private static final int BASE_BUTTON_W = 132;
+    private static final int BASE_BUTTON_H = 25;
+    private static final int BASE_GAP = 7;
 
     public TitanMenuScreen() { super(Text.literal("Titan control")); }
 
+    private int scaled(int value) {
+        return Math.max(1, Math.round(value * TitanClientSettings.getMenuScalePercent() / 100.0F));
+    }
+
+    private int panelWidth() { return scaled(3 * BASE_BUTTON_W + 2 * BASE_GAP + 28); }
+    private int panelHeight() { return scaled(320); }
+    private int left() { return (width - panelWidth()) / 2; }
+    private int top() { return (height - panelHeight()) / 2; }
+
     @Override
     protected void init() {
-        int center = width / 2;
-        int top = Math.max(8, height / 2 - 155);
-        addDrawableChild(ButtonWidget.builder(Text.literal("Режим: " + modeLabel(TitanClientSettings.getGameMode())),
+        int x0 = left() + scaled(14);
+        int y0 = top() + scaled(52);
+        int bw = scaled(BASE_BUTTON_W);
+        int bh = scaled(BASE_BUTTON_H);
+        int gap = scaled(BASE_GAP);
+        int row = 0;
+
+        addDrawableChild(ButtonWidget.builder(Text.literal("◈  " + modeLabel(TitanClientSettings.getGameMode())),
                 b -> {
                     String mode = switch (TitanClientSettings.getGameMode()) {
                         case "normal" -> "classic";
@@ -30,26 +57,34 @@ public final class TitanMenuScreen extends Screen {
                     TitanClientSettings.setGameMode(mode);
                     sendCommand("titan mode " + mode);
                     clearAndInit();
-                }).dimensions(center - 105, top - 25, 210, 20).build());
-        addDrawableChild(ButtonWidget.builder(Text.literal("Размер −"), b -> changeScale(-0.25))
-                .dimensions(center - 105, top, 100, 20).build());
-        addDrawableChild(ButtonWidget.builder(Text.literal("Размер +"), b -> changeScale(0.25))
-                .dimensions(center + 5, top, 100, 20).build());
+                }).dimensions(left() + scaled(14), top() + scaled(22), panelWidth() - scaled(28), bh).build());
 
         for (int i = 0; i < ABILITIES.length; i++) {
             final int index = i;
             final String ability = ABILITIES[i];
-            addDrawableChild(ButtonWidget.builder(abilityLabel(index), b -> chooseAbility(ability))
-                    .dimensions(center - 215 + (i % 2) * 220, top + 27 + (i / 2) * 22, 210, 20).build());
+            int col = i % GRID_COLUMNS;
+            row = i / GRID_COLUMNS;
+            String selected = ability.equals(TitanClientSettings.getActiveAbility()) ? "• " : "";
+            addDrawableChild(ButtonWidget.builder(Text.literal(selected + ICONS[i] + "  " + LABELS[i]),
+                    b -> chooseAbility(ability))
+                    .dimensions(x0 + col * (bw + gap), y0 + row * (bh + gap), bw, bh).build());
         }
-        addDrawableChild(ButtonWidget.builder(Text.literal(
-                        TitanClientSettings.arePlayerHighlightsEnabled() ? "Аура игроков: ВКЛ" : "Аура игроков: ВЫКЛ"),
+
+        int controlsY = y0 + 2 * (bh + gap) + scaled(5);
+        addDrawableChild(ButtonWidget.builder(Text.literal("−10%  АВАТАР"),
+                b -> changeAvatarScale(0.90F))
+                .dimensions(x0, controlsY, bw, bh).build());
+        addDrawableChild(ButtonWidget.builder(Text.literal("+10%  АВАТАР"),
+                b -> changeAvatarScale(1.10F))
+                .dimensions(x0 + bw + gap, controlsY, bw, bh).build());
+        addDrawableChild(ButtonWidget.builder(Text.literal("◉  АУРА"),
                 b -> {
                     TitanClientSettings.setPlayerHighlightsEnabled(!TitanClientSettings.arePlayerHighlightsEnabled());
                     clearAndInit();
-                }).dimensions(center - 105, top + 110, 210, 20).build());
-        String shieldMode = currentShieldModeLabel();
-        addDrawableChild(ButtonWidget.builder(Text.literal("Щит: " + shieldMode), b -> {
+                }).dimensions(x0 + 2 * (bw + gap), controlsY, bw, bh).build());
+
+        int controlsY2 = controlsY + bh + gap;
+        addDrawableChild(ButtonWidget.builder(Text.literal("⬡  ЩИТ: " + shieldShortLabel()), b -> {
             String next = switch (TitanClientSettings.getShieldMode()) {
                 case "off" -> "all";
                 case "all" -> "mace";
@@ -58,51 +93,64 @@ public final class TitanMenuScreen extends Screen {
             TitanClientSettings.setShieldMode(next);
             sendCommand("titan shield " + next);
             clearAndInit();
-        }).dimensions(center - 105, top + 137, 210, 20).build());
-        addDrawableChild(ButtonWidget.builder(Text.literal("Полёт: ВКЛ/ВЫКЛ"), b -> {
-            sendCommand("titan flight true");
-        }).dimensions(center - 105, top + 162, 100, 20).build());
-        addDrawableChild(ButtonWidget.builder(Text.literal("Выключить полёт"), b -> {
-            sendCommand("titan flight false");
-        }).dimensions(center + 5, top + 162, 100, 20).build());
-        addDrawableChild(ButtonWidget.builder(Text.literal("Подсказки"), b -> {
-            if (client != null) client.setScreen(new TitanTutorialScreen());
-        }).dimensions(center - 105, top + 187, 100, 20).build());
+        }).dimensions(x0, controlsY2, bw, bh).build());
+        addDrawableChild(ButtonWidget.builder(Text.literal("↟  ПОЛЁТ ВКЛ."),
+                b -> sendCommand("titan flight true"))
+                .dimensions(x0 + bw + gap, controlsY2, bw, bh).build());
+        addDrawableChild(ButtonWidget.builder(Text.literal("↡  ПОЛЁТ ВЫКЛ."),
+                b -> sendCommand("titan flight false"))
+                .dimensions(x0 + 2 * (bw + gap), controlsY2, bw, bh).build());
+
+        int controlsY3 = controlsY2 + bh + gap;
+        addDrawableChild(ButtonWidget.builder(Text.literal("▤  ПОДСКАЗКИ"),
+                b -> { if (client != null) client.setScreen(new TitanTutorialScreen()); })
+                .dimensions(x0, controlsY3, bw, bh).build());
         addDrawableChild(ButtonWidget.builder(Text.literal(
-                        TitanClientSettings.areHintsEnabled() ? "Скрыть подсказки" : "Включить подсказки"),
+                        (TitanClientSettings.areHintsEnabled() ? "◉ " : "○ ") + "ПОДСКАЗКИ ВКЛ/ВЫКЛ"),
                 b -> {
                     TitanClientSettings.setHintsEnabled(!TitanClientSettings.areHintsEnabled());
                     clearAndInit();
-                }).dimensions(center + 5, top + 187, 100, 20).build());
-        addDrawableChild(ButtonWidget.builder(Text.literal("Закрыть"), b -> close())
-                .dimensions(center - 45, top + 212, 90, 20).build());
+                }).dimensions(x0 + bw + gap, controlsY3, bw, bh).build());
+        addDrawableChild(ButtonWidget.builder(Text.literal("×  ЗАКРЫТЬ"), b -> close())
+                .dimensions(x0 + 2 * (bw + gap), controlsY3, bw, bh).build());
+
+        int controlsY4 = controlsY3 + bh + gap;
+        addDrawableChild(ButtonWidget.builder(Text.literal("−  МАСШТАБ UI"),
+                b -> changeMenuScale(-10))
+                .dimensions(x0, controlsY4, bw, bh).build());
+        addDrawableChild(ButtonWidget.builder(Text.literal("UI: " + TitanClientSettings.getMenuScalePercent() + "%"),
+                b -> { }).dimensions(x0 + bw + gap, controlsY4, bw, bh).build());
+        addDrawableChild(ButtonWidget.builder(Text.literal("+  МАСШТАБ UI"),
+                b -> changeMenuScale(10))
+                .dimensions(x0 + 2 * (bw + gap), controlsY4, bw, bh).build());
     }
 
     private String modeLabel(String mode) {
         return switch (mode) {
-            case "classic" -> "Титан — классика";
-            case "sukuna" -> "Титан — техники";
-            default -> "Обычный";
+            case "classic" -> "ТИТАН • КЛАССИКА";
+            case "sukuna" -> "ТИТАН • ТЕХНИКИ";
+            default -> "ОБЫЧНЫЙ РЕЖИМ";
         };
     }
 
-    private String currentShieldModeLabel() {
+    private String shieldShortLabel() {
         return switch (TitanClientSettings.getShieldMode()) {
-            case "all" -> "От всего урона";
-            case "mace" -> "От булавы игроков";
-            default -> "Выключен";
+            case "all" -> "ВСЁ";
+            case "mace" -> "БУЛАВА";
+            default -> "ВЫКЛ.";
         };
     }
 
-    private Text abilityLabel(int index) {
-        String prefix = ABILITIES[index].equals(TitanClientSettings.getActiveAbility()) ? "▶ " : "";
-        return Text.literal(prefix + LABELS[index]);
+    private void changeAvatarScale(float multiplier) {
+        float current = TitanClientSettings.getHeadScale();
+        float next = Math.max(0.5F, Math.min(8.0F, current * multiplier));
+        TitanClientSettings.setAvatarScale(next);
+        sendCommand("titan scale " + next);
     }
 
-    private void changeScale(double amount) {
-        scale = Math.max(0.5, Math.min(8.0, scale + amount));
-        TitanClientSettings.setAvatarScale((float) scale);
-        sendCommand("titan scale " + scale);
+    private void changeMenuScale(int delta) {
+        TitanClientSettings.setMenuScalePercent(TitanClientSettings.getMenuScalePercent() + delta);
+        clearAndInit();
     }
 
     private void chooseAbility(String ability) {
@@ -118,34 +166,87 @@ public final class TitanMenuScreen extends Screen {
         }
     }
 
+    private String hoverDescription(double mouseX, double mouseY) {
+        int x0 = left() + scaled(14);
+        int y0 = top() + scaled(52);
+        int bw = scaled(BASE_BUTTON_W);
+        int bh = scaled(BASE_BUTTON_H);
+        int gap = scaled(BASE_GAP);
+
+        if (mouseY >= y0 && mouseY < y0 + 2 * bh + gap) {
+            int col = (int) ((mouseX - x0) / (bw + gap));
+            int row = (int) ((mouseY - y0) / (bh + gap));
+            if (col >= 0 && col < GRID_COLUMNS && row >= 0 && row < 2) {
+                int index = row * GRID_COLUMNS + col;
+                if (index < ABILITIES.length) return LABELS[index] + " — " + DESCRIPTIONS[index];
+            }
+        }
+
+        int controlsY = y0 + 2 * (bh + gap) + scaled(5);
+        int controlsY2 = controlsY + bh + gap;
+        int controlsY3 = controlsY2 + bh + gap;
+        int controlsY4 = controlsY3 + bh + gap;
+        if (mouseY >= controlsY && mouseY < controlsY + bh) {
+            int col = (int) ((mouseX - x0) / (bw + gap));
+            return switch (col) {
+                case 0 -> "Уменьшить размер головы и рук на 10% от текущего значения.";
+                case 1 -> "Увеличить размер головы и рук на 10% от текущего значения.";
+                case 2 -> "Локальная аура игроков: видна только на твоём клиенте.";
+                default -> "";
+            };
+        }
+        if (mouseY >= controlsY2 && mouseY < controlsY2 + bh) {
+            int col = (int) ((mouseX - x0) / (bw + gap));
+            return switch (col) {
+                case 0 -> "Переключить режим защиты.";
+                case 1 -> "Включить полёт Minecraft.";
+                case 2 -> "Выключить полёт Minecraft.";
+                default -> "";
+            };
+        }
+        if (mouseY >= controlsY3 && mouseY < controlsY3 + bh) {
+            int col = (int) ((mouseX - x0) / (bw + gap));
+            return switch (col) {
+                case 0 -> "Открыть обучение по управлению.";
+                case 1 -> "Включить или отключить автоматические подсказки.";
+                case 2 -> "Закрыть панель.";
+                default -> "";
+            };
+        }
+        if (mouseY >= controlsY4 && mouseY < controlsY4 + bh) {
+            int col = (int) ((mouseX - x0) / (bw + gap));
+            return switch (col) {
+                case 0 -> "Уменьшить интерфейс на 10%.";
+                case 1 -> "Текущий масштаб панели.";
+                case 2 -> "Увеличить интерфейс на 10%.";
+                default -> "";
+            };
+        }
+        return "Наведи на значок, чтобы увидеть его назначение.";
+    }
+
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         renderBackground(context, mouseX, mouseY, delta);
-        int center = width / 2;
-        int top = Math.max(8, height / 2 - 155);
-        int left = center - 230;
-        int right = center + 230;
+        int l = left();
+        int t = top();
+        int r = l + panelWidth();
+        int b = t + panelHeight();
 
-        // Vivecraft presents this Minecraft screen as a floating panel in VR.
-        context.fill(left, top - 34, right, top + 248, 0xE5101726);
-        context.fill(left, top - 34, right, top - 32, 0xFF91B8FF);
-        context.fill(left, top + 246, right, top + 248, 0xFF91B8FF);
-        context.fill(left, top - 34, left + 2, top + 248, 0xFF91B8FF);
-        context.fill(right - 2, top - 34, right, top + 248, 0xFF91B8FF);
+        // Pixel-like double border and dark panel backing.
+        context.fill(l, t, r, b, 0xF0101726);
+        context.fill(l, t, r, t + scaled(3), 0xFF91B8FF);
+        context.fill(l, b - scaled(3), r, b, 0xFF91B8FF);
+        context.fill(l, t, l + scaled(3), b, 0xFF91B8FF);
+        context.fill(r - scaled(3), t, r, b, 0xFF91B8FF);
+        context.fill(l + scaled(6), t + scaled(6), r - scaled(6), t + scaled(8), 0xFF344A6A);
 
-        context.drawCenteredTextWithShadow(textRenderer, "TITAN • VR CONTROL", center, top - 27, 0xFFFFFF);
+        context.drawCenteredTextWithShadow(textRenderer, "TITAN  /  VR PANEL", width / 2, t + scaled(10), 0xFFFFFF);
         context.drawCenteredTextWithShadow(textRenderer,
-                "Сведи руки и нажми любой триггер — закрыть можно тем же жестом",
-                center, top + 13, 0xA8D8FF);
+                "Сведи контроллеры и нажми триггер • повтори жест для закрытия",
+                width / 2, t + scaled(38), 0xFFA8D8FF);
         context.drawCenteredTextWithShadow(textRenderer,
-                switch (TitanClientSettings.getGameMode()) {
-                    case "normal" -> "Обычный режим: способности титана выключены";
-                    case "classic" -> "Режим Titan Classic";
-                    default -> "Режим Titan Techniques";
-                }, center, top + 26, 0xB8C8FF);
-        context.drawCenteredTextWithShadow(textRenderer, "Аура игроков видна только на твоём клиенте", center, top + 38, 0xC8B8FF);
-        context.drawCenteredTextWithShadow(textRenderer, "Щит: выкл. → весь урон → булава обычных игроков", center, top + 50, 0xA8E8C8);
-        context.drawCenteredTextWithShadow(textRenderer, "Полёт: управление через Vivecraft/PICO bindings", center, top + 62, 0xA8D8FF);
+                hoverDescription(mouseX, mouseY), width / 2, b - scaled(18), 0xFFFFD98A);
         super.render(context, mouseX, mouseY, delta);
     }
 
