@@ -126,10 +126,10 @@ public final class TitanModClient implements ClientModInitializer {
                     double y = target.getY() + 0.15 + Math.random() * Math.max(0.5, target.getHeight());
                     double angle = (auraTick * 0.22) + target.getId();
                     double radius = Math.max(0.28, target.getWidth() * 0.72);
-                    client.world.addParticle(ParticleTypes.WITCH,
+                    client.world.addParticle(ParticleTypes.WITCH, false, false,
                             target.getX() + Math.cos(angle) * radius, y,
                             target.getZ() + Math.sin(angle) * radius, 0.0, 0.025, 0.0);
-                    client.world.addParticle(ParticleTypes.END_ROD,
+                    client.world.addParticle(ParticleTypes.END_ROD, false, false,
                             target.getX() - Math.cos(angle) * radius, y,
                             target.getZ() - Math.sin(angle) * radius, 0.0, 0.012, 0.0);
                 }
