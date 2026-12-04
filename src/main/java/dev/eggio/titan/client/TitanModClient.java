@@ -16,12 +16,26 @@ public final class TitanModClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        TitanClientSettings.load();
         ClientTickEvents.END_CLIENT_TICK.register(TitanModClient::tickMenuGesture);
     }
 
     private static void tickMenuGesture(MinecraftClient client) {
-        if (client.player == null || client.world == null || client.currentScreen != null
-                || !VRState.VR_RUNNING) {
+        if (client.player == null || client.world == null || !VRState.VR_RUNNING) {
+            wasOpeningGesture = false;
+            return;
+        }
+
+        // First-time onboarding is shown once when a player enters a Vivecraft session.
+        if (client.currentScreen == null && TitanClientSettings.areHintsEnabled()
+                && !TitanClientSettings.isTutorialCompleted()) {
+            TitanClientSettings.setTutorialCompleted(true);
+            client.setScreen(new TitanTutorialScreen());
+            wasOpeningGesture = false;
+            return;
+        }
+
+        if (client.currentScreen != null) {
             wasOpeningGesture = false;
             return;
         }
@@ -39,6 +53,8 @@ public final class TitanModClient implements ClientModInitializer {
             Vec3d rightPos = right.getPos();
             boolean handsTouch = leftPos.distanceTo(rightPos) <= MENU_TOUCH_DISTANCE;
 
+            // Vivecraft actions are controller-profile agnostic: SteamVR maps Pico inputs
+            // to this action when the headset is connected through a supported PC-VR runtime.
             MCVR vr = MCVR.get();
             var action = vr == null ? null : vr.getInputAction("vivecraft.key.vrinteract");
             boolean rightTrigger = action != null && action.isButtonPressed()
