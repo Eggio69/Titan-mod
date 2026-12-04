@@ -26,7 +26,7 @@ A player who installs Titan on the client gets the local Titan menu, onboarding 
 
 ## Architecture note
 
-The giant head and controller-tracked hands remain client-rendered model parts. Clients that want these custom models install Titan; other players can still join without the client mod. Client-side smoothing/interpolation is required for fluid visual motion and is handled by the local renderer rather than by forcing every server tick to become a model animation.
+The giant head and controller-tracked hands remain client-rendered model parts. The current Vivecraft renderer mixins are temporarily disabled because the user's Vivecraft 1.21.11-1.3.15 build does not expose the expected model fields. The VR menu/input integration remains enabled, but custom head/hand scaling is currently unavailable until a compatible renderer hook is implemented. Clients that want Titan's local UI install Titan; other players can still join without the client mod.
 
 ## Current implementation
 
@@ -43,7 +43,7 @@ The giant head and controller-tracked hands remain client-rendered model parts. 
 - Configurable player knockback and spherical block-breaking radius.
 - Unbreakable blocks, world-border checks and block entities are filtered by default.
 - Bounded vanilla particle trails, emitted only when a technique is launched.
-- Optional client menu, first-run tutorial and avatar model mixins.
+- Optional client menu and first-run tutorial. Vivecraft head/hand scaling is temporarily disabled pending a compatible renderer implementation.
 - Vivecraft is listed as suggested, not required, in Fabric metadata.
 
 ## PICO 4 Ultra
@@ -75,4 +75,4 @@ gradle build --stacktrace
 
 
 ### VR transition crash troubleshooting
-Titan's Vivecraft renderer mixins are enabled as soft-targeted optional mixins (`@Pseudo`, string targets, `require=0`) for the custom head and separate hands. They do not directly link Vivecraft classes. The latest user log shows the VR main-menu crash is instead triggered by Debugify's `scaleNearClipDistance` injection: it dereferences the local player while Vivecraft is rendering the menu room, where no player exists. Temporarily remove/disable Debugify and retest VR; do not remove Titan's head/hand mixins for this test. If the crash remains, provide a fresh `latest.log` and crash report.
+The latest user log shows Titan's old VRPlayerModelMixin fails during application because the expected shadow field is absent from Vivecraft 1.21.11-1.3.15. Titan's two Vivecraft renderer mixins are now disabled to prevent this compatibility error; the VR menu/input integration remains separate. Custom head/hand scaling is therefore temporarily unavailable. The same log contains a separate integrated-server NoSuchMethodError without a complete stack, so its originating mod is not yet confirmed.
