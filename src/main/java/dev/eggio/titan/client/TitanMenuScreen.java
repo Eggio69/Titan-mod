@@ -6,9 +6,12 @@ import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.text.Text;
 
-/** Compact in-world VR wrist menu. Vivecraft maps controller pointing to Screen widgets. */
+/** Compact VR control screen with selectable abilities and avatar size controls. */
 public final class TitanMenuScreen extends Screen {
     private static final String[] ABILITIES = {"shockwave", "pull", "burst", "slam"};
+    private static final String[] LABELS = {
+            "Ударная волна", "Притяжение", "Разрушительный импульс", "Удар сверху"
+    };
     private double scale = TitanClientSettings.getHeadScale();
 
     public TitanMenuScreen() {
@@ -24,14 +27,19 @@ public final class TitanMenuScreen extends Screen {
         addDrawableChild(ButtonWidget.builder(Text.literal("Размер +"), b -> changeScale(0.25))
                 .dimensions(center + 5, top, 100, 20).build());
 
-        String[] labels = {"Ударная волна", "Притяжение", "Разрушительный импульс", "Удар сверху"};
         for (int i = 0; i < ABILITIES.length; i++) {
+            final int index = i;
             final String ability = ABILITIES[i];
-            addDrawableChild(ButtonWidget.builder(Text.literal(labels[i]), b -> chooseAbility(ability))
+            addDrawableChild(ButtonWidget.builder(abilityLabel(index), b -> chooseAbility(ability))
                     .dimensions(center - 105, top + 28 + i * 24, 210, 20).build());
         }
         addDrawableChild(ButtonWidget.builder(Text.literal("Закрыть"), b -> close())
                 .dimensions(center - 45, top + 130, 90, 20).build());
+    }
+
+    private Text abilityLabel(int index) {
+        String prefix = ABILITIES[index].equals(TitanClientSettings.getActiveAbility()) ? "▶ " : "";
+        return Text.literal(prefix + LABELS[index]);
     }
 
     private void changeScale(double amount) {
@@ -41,7 +49,9 @@ public final class TitanMenuScreen extends Screen {
     }
 
     private void chooseAbility(String ability) {
+        TitanClientSettings.setActiveAbility(ability);
         sendCommand("titan ability " + ability);
+        clearAndInit();
     }
 
     private void sendCommand(String command) {
@@ -58,7 +68,7 @@ public final class TitanMenuScreen extends Screen {
         int top = Math.max(24, this.height / 2 - 116);
         context.drawCenteredTextWithShadow(textRenderer, "TITAN • VR CONTROL", center, top, 0xFFFFFF);
         context.drawCenteredTextWithShadow(textRenderer,
-                "Коснись левой ладони правой рукой и удерживай триггер",
+                "Выбери способность ниже • ▶ — выбрана сейчас",
                 center, top + 13, 0xB8C8FF);
         super.render(context, mouseX, mouseY, delta);
     }
