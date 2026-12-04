@@ -64,7 +64,7 @@ public final class TitanCommands {
                                     return 1;
                                 })))
                         .then(literal("ability").then(argument("name", com.mojang.brigadier.arguments.StringArgumentType.word())
-                                .suggests((context, builder) -> com.mojang.brigadier.suggestion.SuggestionProvider.suggest(
+                                .suggests((context, builder) -> net.minecraft.command.CommandSource.suggestMatching(
                                         java.util.List.of("shockwave", "pull", "burst", "slam"), builder))
                                 .executes(context -> {
                                     String ability = com.mojang.brigadier.arguments.StringArgumentType.getString(context, "name");
