@@ -38,7 +38,7 @@ The giant head and controller-tracked hands remain client-rendered model parts. 
 - Default player state is normal: Titan abilities are disabled until the player activates a Titan mode from the hand-gesture menu.
 - Classic Titan mode: grab, move and throw nearby players, or punch them.
 - Sukuna Titan mode: Cleave, Dismantle, Spiderweb and World Cut gesture attacks.
-- The VR hand-touch menu cycles normal → classic Titan → technique Titan → normal; choosing normal disables Titan powers.
+- The VR menu opens and closes by bringing the controller hands together and pressing either controller trigger. Vivecraft presents the normal Minecraft screen as a floating VR panel; its standard buttons can be selected with the controller pointer.
 - Additional server ability IDs: shockwave, pull, burst, slam, repulse, drill, quake and crush.
 - Configurable player knockback and spherical block-breaking radius.
 - Unbreakable blocks, world-border checks and block entities are filtered by default.
@@ -48,7 +48,7 @@ The giant head and controller-tracked hands remain client-rendered model parts. 
 
 ## PICO 4 Ultra
 
-Titan does not poll Pico-specific hardware buttons. Vivecraft exposes controller actions; the PC VR runtime must first make the Pico controllers available to Vivecraft. Bind Vivecraft's VR Interact action to a convenient controller button if necessary.
+Titan does not poll Pico-specific hardware buttons. Vivecraft exposes controller actions; the PC VR runtime must first make the Pico controllers available to Vivecraft. The Titan menu gesture reads Vivecraft's Attack or Use trigger action and does not depend on the separate VR Interact action. Selecting panel buttons still uses Vivecraft's GUI pointer/click input.
 
 This is not a standalone Pico headset build. Minecraft Java runs on a PC with Vivecraft.
 
