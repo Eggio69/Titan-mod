@@ -8,7 +8,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.vivecraft.client.extensions.EntityRenderStateExtension;
-import org.vivecraft.client.render.VRPlayerModel_WithArms;
+import org.vivecraft.client.render.VRPlayerModel_WithArms;\nimport dev.eggio.titan.client.TitanClientSettings;
 
 /** Scales both separate Vivecraft controller-tracked arm model parts. */
 @Mixin(VRPlayerModel_WithArms.class)
@@ -19,7 +19,7 @@ public abstract class VRPlayerArmsMixin {
     @Inject(method = "setAngles", at = @At("TAIL"))
     private void titan$scaleVrHands(PlayerEntityRenderState state, CallbackInfo ci) {
         if (((EntityRenderStateExtension) state).vivecraft$getRotInfo() == null) return;
-        float scale = 1.35F;
+        float scale = TitanClientSettings.getHandScale();
         titan$scale(leftHand, scale);
         titan$scale(rightHand, scale);
     }
