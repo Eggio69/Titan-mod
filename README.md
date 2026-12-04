@@ -4,6 +4,10 @@ Admin-only giant VR gameplay for Minecraft **1.21.11 Fabric**. The server gamepl
 
 ## Installation model
 
+### Singleplayer (including Vivecraft VR)
+
+Install Titan Mod in the same `mods` folder as Fabric API. Start Minecraft 1.21.11 with Fabric; for VR testing, also launch through the compatible Vivecraft profile. Titan has both Fabric main and client entrypoints, so its server gameplay code runs on the integrated singleplayer server while the client entrypoint handles local VR input and visuals. The singleplayer host has operator permissions by default, so the default Titan permission level 2 allows testing commands and abilities. Without Vivecraft running, the mod can load in singleplayer, but tracked-hand abilities remain inactive.
+
 ### Dedicated server
 Install:
 - Fabric Loader for Minecraft 1.21.11
