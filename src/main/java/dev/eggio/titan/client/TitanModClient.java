@@ -13,6 +13,8 @@ import org.vivecraft.client_vr.provider.MCVR;
 public final class TitanModClient implements ClientModInitializer {
     private static final double MENU_TOUCH_DISTANCE = 0.20;
     private static boolean wasOpeningGesture;
+    private static boolean wasLeftTrigger;
+    private static boolean wasRightTrigger;
 
     @Override
     public void onInitializeClient() {
@@ -23,6 +25,7 @@ public final class TitanModClient implements ClientModInitializer {
     private static void tickMenuGesture(MinecraftClient client) {
         if (client.player == null || client.world == null || !VRState.VR_RUNNING) {
             wasOpeningGesture = false;
+            wasLeftTrigger = false; wasRightTrigger = false;
             return;
         }
 
@@ -56,6 +59,18 @@ public final class TitanModClient implements ClientModInitializer {
             // Vivecraft actions are controller-profile agnostic: SteamVR maps Pico inputs
             // to this action when the headset is connected through a supported PC-VR runtime.
             MCVR vr = MCVR.get();
+            var attack = vr == null ? null : vr.getInputAction("vivecraft.key.attack");
+            boolean attackPressed = attack != null && attack.isButtonPressed();
+            boolean leftPressed = attackPressed && attack.getCurrentHand() == ControllerType.LEFT;
+            boolean rightPressed = attackPressed && attack.getCurrentHand() == ControllerType.RIGHT;
+            if (leftPressed != wasLeftTrigger) {
+                client.getNetworkHandler().sendChatCommand("titan trigger left " + leftPressed);
+                wasLeftTrigger = leftPressed;
+            }
+            if (rightPressed != wasRightTrigger) {
+                client.getNetworkHandler().sendChatCommand("titan trigger right " + rightPressed);
+                wasRightTrigger = rightPressed;
+            }
             var action = vr == null ? null : vr.getInputAction("vivecraft.key.vrinteract");
             boolean rightTrigger = action != null && action.isButtonPressed()
                     && action.getCurrentHand() == ControllerType.RIGHT;
