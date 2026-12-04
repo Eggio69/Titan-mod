@@ -25,4 +25,4 @@ jobs:
           name: titan-mod-1.21.11-fabric
           path: build/libs/*.jar
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 15
