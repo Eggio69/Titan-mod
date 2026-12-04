@@ -142,3 +142,16 @@
 - Re-enabled head and separate-hand scaling for Vivecraft renderers. The mixins use optional injections (`require=0`) and reflective VR-state detection; failures skip scaling instead of crashing the VR transition.
 - If the target renderer or method differs in a Vivecraft build, normal Vivecraft rendering remains available; Titan's custom scaling may be skipped on that version.
 - CI compilation and actual in-game VR testing are pending. This change is intended to preserve custom-sized head/hands while reducing crash risk; it is not yet hardware-verified.
+
+
+## Этап 27 — диагностика VR-вылета по latest.log
+- Получен полный `latest.log` пользователя для Minecraft 1.21.11, Fabric Loader 0.19.5, Vivecraft 1.21.11-1.3.15-fabric и Titan Mod 0.1.0.
+- Подтверждённый фатальный стек: `NullPointerException` в `class_757.modifyExpressionValue$...debugify$scaleNearClipDistance`. Вызов идёт из `VREffectsHelper.renderMenuRoom` → `Vivecraft` VR main-menu render. В этот момент `MinecraftClient.player` равен null, а внедрённый Debugify код пытается вызвать метод игрока.
+- Это конкретный сбой связки Debugify + Vivecraft при отрисовке VR-комнаты главного меню; в стеке нет классов Titan Mod. Не отключать Titan mixins для головы/кистей как «исправление» этой ошибки.
+- Проверка для пользователя: временно убрать `debugify` из экземпляра (или отключить мод) и повторить вход в VR. Это диагностический обход; постоянное решение — обновление Debugify/совместимый фикс его mixin для случая `player == null`.
+- Найдена отдельная, но не фатальная ошибка: Flashback регистрирует плагин Simple Voice Chat и получает `NoClassDefFoundError: UpdateCameraPositionEvent`. Это ломает интеграцию голосового чата внутри Flashback, но не является стеком VR-вылета. Для неё проверить совместимую версию Flashback либо временно отключить интеграцию/Flashback.
+- `InvalidCredentialsException: 401` при запросе user properties — отдельная ошибка авторизации; не связана с указанным VR NPE.
+- В логе также присутствуют повторяющиеся `GL 65539: Invalid key -1` и ошибки компиляции shader patch `Bad token in expression` при Solas Shader V3.7. Они требуют отдельной проверки без шейдерпака/с конфликтующими input-модами, но не входят в подтверждённый стек NPE.
+- Проверено текущее состояние исходников: Titan использует мягкие optional mixins для головы и обеих кистей; Vivecraft не является обязательной зависимостью. README синхронизирован с фактическим состоянием.
+- Последняя известная CI-сборка для коммита `b4faa91` ранее завершилась успешно; этот этап меняет только документацию. Физический запуск на PICO 4 Ultra не подтверждён.
+- Следующие функции проекта, отмеченные ранее и всё ещё не реализованные: полноценное тело/плавная синхронизация аватара, voxel-модели оружия, аналоговый полёт, ragdoll/захват пальцами, отсоединение и восстановление конечностей, жестовое перемещение блоков.
