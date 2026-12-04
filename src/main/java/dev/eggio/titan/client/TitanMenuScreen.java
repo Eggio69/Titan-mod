@@ -9,7 +9,7 @@ import net.minecraft.text.Text;
 /** Compact in-world VR wrist menu. Vivecraft maps controller pointing to Screen widgets. */
 public final class TitanMenuScreen extends Screen {
     private static final String[] ABILITIES = {"shockwave", "pull", "burst", "slam"};
-    private double scale = 3.0;
+    private double scale = TitanClientSettings.getHeadScale();
 
     public TitanMenuScreen() {
         super(Text.literal("Titan control"));
