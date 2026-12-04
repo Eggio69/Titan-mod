@@ -70,18 +70,20 @@ public final class TitanModClient implements ClientModInitializer {
             if (leftPos == null || rightPos == null) return;
 
             Object vr = invokeStatic("org.vivecraft.client_vr.provider.MCVR", "get");
-            Object attackAction = invoke(vr, "getInputAction", "vivecraft.key.attack");
-            boolean attackPressed = Boolean.TRUE.equals(invoke(attackAction, "isButtonPressed"));
-            boolean usePressed = isActionPressed(vr, "vivecraft.key.use");
-            String attackHand = handName(invoke(attackAction, "getCurrentHand"));
-            boolean leftPressed = attackPressed && "LEFT".equals(attackHand);
-            boolean rightPressed = attackPressed && "RIGHT".equals(attackHand);
+            // Vivecraft 1.21.11-1.3.15 does not expose "vivecraft.key.attack"
+            // or "vivecraft.key.use" as OpenVR actions. Controller triggers are
+            // mapped to "vivecraft.key.vrinteract" in its Oculus bindings.
+            Object interactAction = invoke(vr, "getInputAction", "vivecraft.key.vrinteract");
+            boolean interactPressed = Boolean.TRUE.equals(invoke(interactAction, "isButtonPressed"));
+            String interactHand = handName(invoke(interactAction, "getCurrentHand"));
+            boolean leftPressed = interactPressed && "LEFT".equals(interactHand);
+            boolean rightPressed = interactPressed && "RIGHT".equals(interactHand);
 
             boolean handsTouching = leftPos.distanceTo(rightPos) <= MENU_TOUCH_DISTANCE;
-            boolean menuGesture = handsTouching && (attackPressed || usePressed);
+            boolean menuGesture = handsTouching && interactPressed;
 
             // Bring the controller hands together and squeeze either trigger
-            // to open or close the floating Titan panel.
+            // (Vivecraft vrinteract action) to open or close the floating panel.
             if (menuGesture && !wasMenuGesture) {
                 if (client.currentScreen instanceof TitanMenuScreen) {
                     client.setScreen(null);
