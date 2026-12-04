@@ -17,7 +17,12 @@ public final class TitanServer {
 
     private static void tick(MinecraftServer server) {
         TitanConfig config = TitanConfig.get();
-        if (!config.enabled) return;
+        if (!config.enabled) {
+            for (ServerPlayerEntity player : server.getPlayerManager().getPlayerList()) {
+                HandImpactEngine.forget(player.getUuid());
+            }
+            return;
+        }
 
         for (ServerPlayerEntity player : server.getPlayerManager().getPlayerList()) {
             if (server.getPermissionLevel(player.getGameProfile()) < config.permissionLevel) {
