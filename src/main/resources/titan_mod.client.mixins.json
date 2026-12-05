@@ -4,7 +4,9 @@
   "package": "dev.eggio.titan.mixin.client",
   "compatibilityLevel": "JAVA_21",
   "client": [
-    "ScreenAccessor"
+    "ScreenAccessor",
+    "VRPlayerModelMixin",
+    "VRPlayerArmsMixin"
   ],
   "injectors": {
     "defaultRequire": 0
