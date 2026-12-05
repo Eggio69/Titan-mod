@@ -19,10 +19,10 @@ import java.lang.reflect.Method;
 @Pseudo
 @Mixin(targets = "org.vivecraft.client.render.VRPlayerModel", remap = false)
 public abstract class VRPlayerModelMixin {
-    @Shadow(remap = false) public ModelPart head;
-    @Shadow(remap = false) public ModelPart hat;
+    @Shadow public ModelPart head;
+    @Shadow public ModelPart hat;
 
-    @Inject(method = "setAngles", at = @At("TAIL"), require = 0, remap = false)
+    @Inject(method = "setAngles", at = @At("TAIL"), require = 0)
     private void titan$scaleVrHead(@Coerce Object state, CallbackInfo ci) {
         try {
             Method getter = state.getClass().getMethod("vivecraft$getRotInfo");
