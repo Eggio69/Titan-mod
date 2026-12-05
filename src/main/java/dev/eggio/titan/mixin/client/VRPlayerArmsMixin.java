@@ -19,7 +19,7 @@ public abstract class VRPlayerArmsMixin {
     @Shadow(remap = false) public ModelPart leftHand;
     @Shadow(remap = false) public ModelPart rightHand;
 
-    @Inject(method = "setAngles", at = @At("TAIL"), require = 0, remap = false)
+    @Inject(method = "setAngles", at = @At("TAIL"), require = 0)
     private void titan$scaleVrHands(@Coerce Object state, CallbackInfo ci) {
         try {
             Method getter = state.getClass().getMethod("vivecraft$getRotInfo");
